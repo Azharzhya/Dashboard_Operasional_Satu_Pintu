@@ -1520,7 +1520,7 @@ th.num .th{flex-direction:row-reverse}
 @media(max-width:520px){.y2-cards .kb-value{font-size:20px}}
 
 /* ---------- Buku Kas ---------- */
-.kas-filter{grid-template-columns:minmax(200px,320px)}
+.kas-filter{grid-template-columns:repeat(auto-fit,minmax(200px,320px))}
 .kas-form{margin-bottom:14px}
 .kas-rows{display:grid;gap:12px;margin-bottom:4px}
 .kas-row{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}

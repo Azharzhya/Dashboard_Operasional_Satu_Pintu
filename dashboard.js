@@ -4825,7 +4825,7 @@ const KAS_LEAD = {
 };
 const KAS_JENIS = { awal: 'AWAL', terima: 'TERIMA', keluar: 'KELUAR', setor: 'SETOR' };
 const KAS_SAVINGS = [['w', 'Simp. Wajib'], ['s', 'Sukarela'], ['h', 'Hari Raya'], ['p', 'Pokok']];   // kunci + D / C
-const kas = { built: {}, rows: {}, busy: false, editAwal: '' };
+const kas = { built: {}, rows: {}, busy: false, editAwal: '', cabang: '', admin: false, cabangList: [], saldoView: null };
 const kasToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const kasNum = v => { const n = Number(String(v == null ? '' : v).replace(/[^\d]/g, '')); return isFinite(n) ? n : 0; };
 const kasTotal = o => (o.ang || 0) + (o.pel || 0) + ((o.wD || 0) - (o.wC || 0)) + ((o.sD || 0) - (o.sC || 0)) + ((o.hD || 0) - (o.hC || 0)) + ((o.pD || 0) - (o.pC || 0));
@@ -4834,7 +4834,7 @@ const kasToken = () => (session.get() || {}).token;
 
 function kasReset() {
   KAS_PAGES.forEach(k => { const e = $('p-kas-' + k); if (e) e.replaceChildren(); });
-  kas.built = {}; kas.rows = {}; kas.busy = false; kas.editAwal = '';
+  kas.built = {}; kas.rows = {}; kas.busy = false; kas.editAwal = ''; kas.cabang = ''; kas.admin = false; kas.cabangList = []; kas.saldoView = null;
 }
 function menuFirstKas() { return KAS_PAGES.find(k => menuOn('kas.' + k)) || 'awal'; }
 function selectKasPage(which) {
@@ -4888,20 +4888,43 @@ function kasRowCard(which, d) {
   return card;
 }
 function kasHead(which) {
-  return h('div', { class: 'dhead page-heading' }, h('div', null,
+  const kids = [h('div', null,
     h('div', { class: 'eyebrow' }, h('span', { class: 'eyebrow-dot' }), ' BUKU KAS'),
-    h('h1', { class: 'ph', text: KAS_TITLE[which] }), h('p', { class: 'lead', text: KAS_LEAD[which] })));
+    h('h1', { class: 'ph', text: KAS_TITLE[which] }), h('p', { class: 'lead', text: KAS_LEAD[which] }))];
+  if (which === 'saldo') {
+    const b = h('button', { type: 'button', class: 'btn fit', id: 'kas-export', disabled: true }, h('span', { class: 'btn-icon', 'aria-hidden': 'true', text: '↓' }), h('span', { class: 'btn-label', text: 'Unduh Excel' }));
+    b.onclick = kasExportSaldo;
+    kids.push(h('div', { class: 'dact' }, b));
+  }
+  return h('div', { class: 'dhead page-heading' }, kids);
 }
-function kasDateFilter(which, label) {
-  const inp = h('input', { type: 'date', id: 'kas-date-' + which, value: kasToday() });
-  inp.onchange = () => kasLoad(which);
-  return h('section', { class: 'an-filter-panel kas-filter' }, h('label', null, label || 'Tanggal', inp));
+// Isi pilihan Cabang: akun biasa hanya melihat cabangnya sendiri (terkunci); ADMINISTRATOR memilih cabang. Data selalu dipisah per cabang di server.
+function kasFillCab(sel) {
+  if (!kas.cabang) return;
+  sel.replaceChildren(...(kas.admin && kas.cabangList.length ? kas.cabangList : [kas.cabang]).map(c => h('option', { value: c, text: c })));
+  sel.value = kas.cabang; sel.disabled = !kas.admin;
+}
+function kasSyncCabang(r) {
+  kas.cabang = r.cabang || kas.cabang; kas.admin = !!r.admin; kas.cabangList = r.cabangList || [];
+  document.querySelectorAll('.kas-cab').forEach(kasFillCab);
+}
+function kasFilter(which, label, withDate) {
+  const cab = h('select', { id: 'kas-cab-' + which, class: 'kas-cab', disabled: true }, h('option', { text: 'Memuat…' }));
+  cab.onchange = () => { kas.cabang = cab.value; kasLoad(which); };
+  const kids = [h('label', null, 'Cabang', cab)];
+  if (withDate) {
+    const inp = h('input', { type: 'date', id: 'kas-date-' + which, value: kasToday() });
+    inp.onchange = () => kasLoad(which);
+    kids.push(h('label', null, label || 'Tanggal', inp));
+  }
+  kasFillCab(cab);
+  return h('section', { class: 'an-filter-panel kas-filter' }, kids);
 }
 function kasBuild(which) {
   const root = $('p-kas-' + which), msg = h('p', { id: 'kas-msg-' + which, class: 'note', role: 'status' });
   const listWrap = h('div', { class: 'tw an-table-wrap y2-wrap' }, h('table', { id: 'kas-list-' + which, class: 'an-table kas-table' }));
   if (which === 'saldo') {
-    root.append(kasHead(which), kasDateFilter(which, 'Tanggal Buku Kas'),
+    root.append(kasHead(which), kasFilter(which, 'Tanggal Buku Kas', true),
       h('section', { class: 'an-panel' }, h('div', { class: 'an-panel-head' }, h('div', null, h('h2', { text: 'Saldo Kas' }), h('p', { id: 'kas-cap-saldo', text: 'Memuat…' }))), listWrap), msg);
     return;
   }
@@ -4911,7 +4934,7 @@ function kasBuild(which) {
     const cancel = h('button', { type: 'button', class: 'btn ghost', id: 'kas-cancel-awal', text: 'Batal edit', hidden: true });
     cancel.hidden = true;
     save.onclick = kasSaveAwal; cancel.onclick = kasResetAwal;
-    root.append(kasHead(which),
+    root.append(kasHead(which), kasFilter(which, '', false),
       h('section', { class: 'an-panel kas-form' }, h('div', { class: 'an-panel-head' }, h('div', null, h('h2', { id: 'kas-form-title-awal', text: 'Form Saldo Awal' }))),
         h('div', { class: 'kas-grid kas-grid-2' },
           h('label', { class: 'kas-field' }, h('span', { text: 'Tanggal' }), h('input', { type: 'date', id: 'kas-date-awal', class: 'kas-in', value: kasToday() })), nom),
@@ -4926,7 +4949,7 @@ function kasBuild(which) {
   add.onclick = () => rows.append(kasRowCard(which));
   reset.onclick = () => { rows.replaceChildren(kasRowCard(which)); setNote('kas-msg-' + which, ''); };
   save.onclick = () => kasSave(which);
-  root.append(kasHead(which), kasDateFilter(which),
+  root.append(kasHead(which), kasFilter(which, 'Tanggal', true),
     h('section', { class: 'an-panel kas-form' }, h('div', { class: 'an-panel-head' }, h('div', null, h('h2', { text: 'Form ' + KAS_TITLE[which] }), h('p', { text: 'Tanggal transaksi mengikuti filter tanggal di atas.' }))),
       rows, h('div', { class: 'kas-foot' }, add, reset, save)),
     h('section', { class: 'an-panel' }, h('div', { class: 'an-panel-head' }, h('div', null, h('h2', { text: 'Data Tersimpan' }), h('p', { id: 'kas-cap-' + which, text: 'Memuat…' }))), listWrap), msg);
@@ -4935,7 +4958,7 @@ function kasBuild(which) {
 async function kasLoad(which) {
   const table = $('kas-list-' + which);
   if (!table) return;
-  const params = { token: kasToken() };
+  const params = { token: kasToken(), cabang: kas.cabang || null };
   if (which === 'saldo') params.tanggal = $('kas-date-saldo').value;
   else { params.jenis = KAS_JENIS[which]; if (which !== 'awal') params.tanggal = $('kas-date-' + which).value; }
   if (which !== 'awal' && !params.tanggal) return;
@@ -4944,43 +4967,45 @@ async function kasLoad(which) {
     const r = await api('webKasList', params, { retry: true });
     if (r.code === 'SESSION_REQUIRED') return logout(r.error);
     if (!r.ok) return setNote('kas-msg-' + which, r.error || 'Gagal memuat data.', 'bad');
+    kasSyncCabang(r);
     kas.rows[which] = r.rows || [];
     if (which === 'saldo') kasRenderSaldo(r.rows || [], params.tanggal);
     else kasRenderList(which);
   } catch (err) { setNote('kas-msg-' + which, err && err.message ? err.message : 'Jaringan tidak dapat dihubungi.', 'bad'); }
 }
 function kasActionCell(which, row) {
+  if (!row.own) return h('td', { class: 'kas-act', text: '-', title: 'Hanya penginput atau ADMINISTRATOR yang dapat mengubah' });
   const ed = h('button', { type: 'button', class: 'btn ghost sm', text: 'Edit' }), del = h('button', { type: 'button', class: 'btn ghost sm kas-danger', text: 'Hapus' });
   ed.onclick = () => kasEdit(which, row); del.onclick = () => kasDelete(which, row);
   return h('td', { class: 'kas-act' }, ed, del);
 }
 function kasRenderList(which) {
   const table = $('kas-list-' + which), rows = kas.rows[which] || [];
-  const th = (arr) => h('thead', null, h('tr', null, arr.map((t, i) => h('th', { class: i && i < arr.length - 1 && t !== 'Nama Fo' && t !== 'Nama Pengeluaran' && t !== 'Kode Center' ? 'num' : '', text: t }))));
+  const th = (arr) => h('thead', null, h('tr', null, arr.map((t, i) => h('th', { class: i && ['Kode Center', 'Nama Fo', 'Nama Pengeluaran', 'Input Oleh', 'Aksi'].indexOf(t) < 0 ? 'num' : '', text: t }))));
   const empty = n => table.replaceChildren(table.tHead || th(['Data']), h('tbody', null, h('tr', null, h('td', { colspan: n, class: 'an-empty-cell', text: 'Belum ada data.' }))));
   if (which === 'awal') {
-    table.replaceChildren(th(['Tanggal', 'Nominal', 'Aksi']));
-    if (!rows.length) return empty(3);
-    table.append(h('tbody', null, rows.map(r => h('tr', null, h('th', { scope: 'row', text: analisaLabelDate(r.tanggal) }), h('td', { class: 'num', text: 'Rp ' + fmt(r.nominal) }), kasActionCell(which, r)))));
+    table.replaceChildren(th(['Tanggal', 'Nominal', 'Input Oleh', 'Aksi']));
+    if (!rows.length) return empty(4);
+    table.append(h('tbody', null, rows.map(r => h('tr', null, h('th', { scope: 'row', text: analisaLabelDate(r.tanggal) }), h('td', { class: 'num', text: 'Rp ' + fmt(r.nominal) }), h('td', { text: r.oleh || '-' }), kasActionCell(which, r)))));
     return;
   }
   const cap = $('kas-cap-' + which), sum = rows.reduce((a, r) => a + r.nominal, 0);
   cap.textContent = rows.length ? fmt(rows.length) + ' data · total Rp ' + fmt(sum) + ' · ' + analisaLabelDate($('kas-date-' + which).value) : 'Belum ada data pada ' + analisaLabelDate($('kas-date-' + which).value) + '.';
   if (which === 'terima') {
-    const heads = ['No', 'Kode Center', 'Nama Fo', 'Angsuran (D)', 'Pelunasan (D)', 'Wajib D', 'Wajib C', 'Sukarela D', 'Sukarela C', 'Hari Raya D', 'Hari Raya C', 'Pokok D', 'Pokok C', 'Total', 'Aksi'];
+    const heads = ['No', 'Kode Center', 'Nama Fo', 'Angsuran (D)', 'Pelunasan (D)', 'Wajib D', 'Wajib C', 'Sukarela D', 'Sukarela C', 'Hari Raya D', 'Hari Raya C', 'Pokok D', 'Pokok C', 'Total', 'Input Oleh', 'Aksi'];
     table.replaceChildren(th(heads));
     if (!rows.length) return empty(heads.length);
     table.append(h('tbody', null, rows.map((r, i) => h('tr', null, h('td', { class: 'num', text: String(i + 1) }), h('td', { text: r.kode || '-' }), h('th', { scope: 'row', text: r.nama }),
       [r.ang, r.pel, r.wD, r.wC, r.sD, r.sC, r.hD, r.hC, r.pD, r.pC].map(v => h('td', { class: 'num', text: kasDash(v) })),
-      h('td', { class: 'num kas-strong', text: (r.nominal < 0 ? '-' : '') + fmt(Math.abs(r.nominal)) }), kasActionCell(which, r)))),
-      h('tfoot', null, h('tr', null, h('th', { colspan: 13, text: 'TOTAL PENERIMAAN KAS' }), h('td', { class: 'num', text: (sum < 0 ? '-' : '') + fmt(Math.abs(sum)) }), h('td'))));
+      h('td', { class: 'num kas-strong', text: (r.nominal < 0 ? '-' : '') + fmt(Math.abs(r.nominal)) }), h('td', { text: r.oleh || '-' }), kasActionCell(which, r)))),
+      h('tfoot', null, h('tr', null, h('th', { colspan: 13, text: 'TOTAL PENERIMAAN KAS' }), h('td', { class: 'num', text: (sum < 0 ? '-' : '') + fmt(Math.abs(sum)) }), h('td'), h('td'))));
     return;
   }
-  const heads = ['No', 'Nama Pengeluaran', 'Nominal (Credit)', 'Aksi'];
+  const heads = ['No', 'Nama Pengeluaran', 'Nominal (Credit)', 'Input Oleh', 'Aksi'];
   table.replaceChildren(th(heads));
   if (!rows.length) return empty(heads.length);
-  table.append(h('tbody', null, rows.map((r, i) => h('tr', null, h('td', { class: 'num', text: String(i + 1) }), h('th', { scope: 'row', text: r.nama }), h('td', { class: 'num', text: fmt(r.nominal) }), kasActionCell(which, r)))),
-    h('tfoot', null, h('tr', null, h('th', { colspan: 2, text: 'TOTAL' }), h('td', { class: 'num', text: fmt(sum) }), h('td'))));
+  table.append(h('tbody', null, rows.map((r, i) => h('tr', null, h('td', { class: 'num', text: String(i + 1) }), h('th', { scope: 'row', text: r.nama }), h('td', { class: 'num', text: fmt(r.nominal) }), h('td', { text: r.oleh || '-' }), kasActionCell(which, r)))),
+    h('tfoot', null, h('tr', null, h('th', { colspan: 2, text: 'TOTAL' }), h('td', { class: 'num', text: fmt(sum) }), h('td'), h('td'))));
 }
 function kasEdit(which, row) {
   if (which === 'awal') {
@@ -5002,7 +5027,7 @@ async function kasPost(action, data, which, okText) {
   if (kas.busy) return false;
   kas.busy = true; setNote('kas-msg-' + which, 'Menyimpan…', '');
   try {
-    const r = await api(action, Object.assign({ token: kasToken() }, data));
+    const r = await api(action, Object.assign({ token: kasToken(), cabang: kas.cabang || null }, data));
     if (r.code === 'SESSION_REQUIRED') { logout(r.error); return false; }
     if (!r.ok) { setNote('kas-msg-' + which, r.error || 'Gagal.', 'bad'); return false; }
     setNote('kas-msg-' + which, okText(r), 'good');
@@ -5048,14 +5073,40 @@ function kasSaldoLines(rows) {
 }
 function kasRenderSaldo(rows, tanggal) {
   const table = $('kas-list-saldo'), lines = kasSaldoLines(rows);
+  kas.saldoView = { rows, tanggal, lines, cabang: kas.cabang };
+  $('kas-export').disabled = false;
   const td = (t, cls) => h('td', { class: 'num' + (cls ? ' ' + cls : ''), text: t });
   const sal = v => td((v < 0 ? '-' : '') + fmt(Math.abs(v)), v < 0 ? 'neg' : 'kas-strong');
   const D = lines.reduce((a, l) => a + l.d, 0), C = lines.reduce((a, l) => a + l.c, 0), end = lines.length ? lines[lines.length - 1].saldo : 0;
-  $('kas-cap-saldo').textContent = 'Buku kas ' + analisaLabelDate(tanggal) + (rows.some(r => r.jenis === 'AWAL') ? '' : ' · belum ada saldo awal pada tanggal ini');
+  $('kas-cap-saldo').textContent = 'Cabang ' + kas.cabang + ' · buku kas ' + analisaLabelDate(tanggal) + (rows.some(r => r.jenis === 'AWAL') ? '' : ' · belum ada saldo awal pada tanggal ini');
   table.replaceChildren(
     h('thead', null, h('tr', null, ['No', 'Nama Transaksi', 'Debit', 'Credit', 'Saldo'].map((t, i) => h('th', { class: i > 1 ? 'num' : '', text: t })))),
     h('tbody', null, lines.map((l, i) => h('tr', null, td(String(i + 1)), h('th', { scope: 'row', text: l.name }), td(kasDash(l.d)), td(kasDash(l.c)), sal(l.saldo)))),
     h('tfoot', null, h('tr', null, h('th', { colspan: 2, text: 'SALDO AKHIR' }), td(kasDash(D)), td(kasDash(C)), sal(end))));
+}
+
+async function kasExportSaldo() {
+  const v = kas.saldoView;
+  if (!v) return;
+  const btn = $('kas-export'); btn.disabled = true; setNote('kas-msg-saldo', 'Menyiapkan laporan Excel…');
+  try {
+    await Promise.all([loadXLSX(), nextFrame()]);
+    const sub = 'Cabang: ' + v.cabang + ' · Tanggal: ' + analisaLabelDate(v.tanggal);
+    const D = v.lines.reduce((a, l) => a + l.d, 0), C = v.lines.reduce((a, l) => a + l.c, 0), end = v.lines.length ? v.lines[v.lines.length - 1].saldo : 0;
+    const main = v.lines.map((l, i) => [i + 1, l.name, l.d, l.c, l.saldo]);
+    main.push(['', 'SALDO AKHIR', D, C, end]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, analisaExportSheet('BUKU KAS: SALDO KAS', sub, ['No', 'Nama Transaksi', 'Debit', 'Credit', 'Saldo'], main, [6, 48, 18, 18, 18], [2, 3, 4]), 'Saldo Kas');
+    const det = v.rows.filter(r => r.jenis === 'TERIMA').map((r, i) => [i + 1, r.kode, r.nama, r.ang, r.pel, r.wD, r.wC, r.sD, r.sC, r.hD, r.hC, r.pD, r.pC, r.nominal, r.oleh]);
+    XLSX.utils.book_append_sheet(wb, analisaExportSheet('RINCIAN PENERIMAAN KAS', sub,
+      ['No', 'Kode Center', 'Nama Fo', 'Angsuran (D)', 'Pelunasan (D)', 'Simp. Wajib D', 'Simp. Wajib C', 'Sukarela D', 'Sukarela C', 'Hari Raya D', 'Hari Raya C', 'Pokok D', 'Pokok C', 'Total (D-C)', 'Input Oleh'],
+      det, [6, 14, 28, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 17, 24], [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]), 'Rincian Penerimaan');
+    const out = v.rows.filter(r => r.jenis === 'KELUAR' || r.jenis === 'SETOR').map((r, i) => [i + 1, r.jenis === 'KELUAR' ? 'Pengeluaran Kas' : 'Setor Kas', r.nama, r.nominal, r.oleh]);
+    XLSX.utils.book_append_sheet(wb, analisaExportSheet('RINCIAN PENGELUARAN DAN SETOR KAS', sub, ['No', 'Jenis', 'Nama Pengeluaran', 'Nominal (Credit)', 'Input Oleh'], out, [6, 20, 40, 18, 24], [3]), 'Pengeluaran dan Setor');
+    XLSX.writeFile(wb, 'Buku_Kas_' + v.cabang.replace(/[^A-Za-z0-9]+/g, '_') + '_' + v.tanggal + '.xlsx');
+    setNote('kas-msg-saldo', 'Laporan Excel berhasil dibuat (3 sheet).', 'good');
+  } catch (err) { setNote('kas-msg-saldo', err && err.message ? err.message : 'Gagal membuat laporan Excel.', 'bad'); }
+  finally { btn.disabled = false; }
 }
 
 /* ---------------------------------------------------------------------

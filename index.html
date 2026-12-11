@@ -889,7 +889,8 @@
             <li>Menu utama baru “Buku Kas” dengan lima sub menu: Saldo Awal (Save, Edit, Hapus), Penerimaan Kas, Pengeluaran Kas (Credit), Setor Kas (Credit), dan Saldo Kas.</li>
             <li>Penerimaan Kas: banyak baris sekaligus (Kode Center, Nama Fo, Angsuran D, Pelunasan D, serta Simp. Wajib, Sukarela, Hari Raya, dan Pokok masing-masing Debit dan Credit); total penerimaan = Debit dikurangi Credit. Pengeluaran Kas dan Setor Kas: banyak baris dengan Nama Pengeluaran dan Nominal.</li>
             <li>Saldo Kas: tabel No | Nama Transaksi | Debit | Credit | Saldo per tanggal, berurutan Saldo Awal, Penerimaan Kas (satu baris per Nama Fo), Pengeluaran Kas, lalu Setor Kas, dengan saldo berjalan dan Saldo Akhir.</li>
-            <li>Data tersimpan di sheet Buku_Kas (dibuat otomatis); tiap akun hanya melihat dan mengubah catatannya sendiri. Tiap sub menu bisa ditampilkan atau disembunyikan per tingkat lewat Manajemen.</li>
+            <li>Data tersimpan di sheet Buku_Kas (dibuat otomatis) dan dipisah per cabang: tiap baris membawa Cabang akun yang menginput (kolom CABANG di Akses_2). Akun biasa hanya melihat data cabangnya sendiri; ADMINISTRATOR memilih cabang. Mengubah atau menghapus hanya oleh penginput (atau ADMINISTRATOR). Tiap sub menu bisa ditampilkan atau disembunyikan per tingkat lewat Manajemen.</li>
+            <li>Saldo Kas bisa diunduh sebagai Excel (sheet Saldo Kas, Rincian Penerimaan, dan Pengeluaran dan Setor) untuk cabang dan tanggal yang dipilih.</li>
             <li>Server: file baru BukuKas.gs, serta Akses.gs dan Manajemen.gs diperbarui; wajib redeploy Apps Script dengan Version “New version”.</li>
           </ul></div>
         </details>
