@@ -277,7 +277,7 @@ function startProgress(label, expectWait, alive) {
    --------------------------------------------------------------------- */
 const state = {
   user: null, sessionToken: '', loadSeq: 0, loading: false, lastCheck: 0, dataVersion: '',
-  imageDownloadLevels: [], imageDownloadConfigLoaded: false, imageDownloadDirty: false, settingPage: 'global', woPage: 'ewo', navOpen: '',
+  imageDownloadLevels: [], imageDownloadConfigLoaded: false, imageDownloadDirty: false, settingPage: 'global', woPage: 'ewo', kasPage: 'awal', navOpen: '',
   data: null, byCat: {}, branches: new Map(), groups: {}, clientIdCounts: new Map(),
   cat: 'a', q: '', branch: '', staf: '', sort: { label: '', dir: 1 }, page: 0, size: 50, view: [],
   sumBy: 'branch', sumSort: { key: 'n', dir: -1 }, sumQ: '', wjDirty: false, pola: '', polaDirty: false, polaLoading: false,
@@ -306,7 +306,7 @@ function showView(name, msg) {
 function showErr(msg) { $('err').hidden = !msg; $('err').textContent = msg || ''; }
 
 const canSetting = u => !!u && (u.tingkat === 'ADMINISTRATOR' || u.tingkat === 'USER 0');   // menu Setting
-const TABS = ['dashboard', 'wo', 'set', 'up', 'versions'];      // 'wo' = Write-Off (dropdown: Eksekusi, Approve, Report); Manajemen kini sub menu Setting
+const TABS = ['dashboard', 'kas', 'wo', 'set', 'up', 'versions'];      // 'wo' = Write-Off (dropdown: Eksekusi, Approve, Report); Manajemen kini sub menu Setting
 const WO_PAGES = ['ewo', 'awo', 'rwo'];                        // urutan sub menu Write-Off
 // Versi data bersama: setiap balasan halaman Dashboard membawa dataVersion yang sama untuk semua halaman.
 // Bila berubah (unggahan baru, Segarkan data, dsb.), data halaman lain di memori dianggap usang bersamaan
@@ -373,6 +373,7 @@ function selectTab(which, focus) {
   if (which === 'dashboard') selectDashboardPage(state.dashboardPage || 'move');
   if (which === 'set') { loadPola(); setSettingPage(state.settingPage || 'global'); }
   if (which === 'wo') selectWoPage(state.woPage || 'ewo');
+  if (which === 'kas') selectKasPage(state.kasPage || 'awal');
   state.navOpen = !navMobile() && NAV_GROUPS.indexOf(which) > -1 ? which : '';   // desktop: sub menu halaman aktif terbuka; HP: kotak ditutup
   navPaint();
   if (focus) $('t-' + which).focus();
@@ -381,7 +382,7 @@ function selectTab(which, focus) {
 /* ---------- Sub menu di sidebar (accordion): Dashboard, Write-Off, Setting ----------
    Desktop: sub menu terbuka ke bawah tepat di bawah menu induknya (satu grup terbuka, yaitu grup halaman yang sedang dipakai).
    HP: sub menu muncul sebagai kotak di atas bilah navigasi bawah (dipindah keluar dari <nav> supaya tidak terpotong). */
-const NAV_GROUPS = ['dashboard', 'wo', 'set'];
+const NAV_GROUPS = ['dashboard', 'kas', 'wo', 'set'];
 const navMobile = () => window.matchMedia('(max-width:760px)').matches;
 const navSubItems = k => [...document.querySelectorAll('#sub-' + k + ' .tab-sub-item')].filter(b => !b.hidden);
 function menuFirstWo() { return WO_PAGES.find(k => menuOn('wo.' + k)) || 'ewo'; }
@@ -439,6 +440,7 @@ function bindNavGroups() {
       const b = e.target.closest('.tab-sub-item'); if (!b || b.hidden) return;
       if (b.dataset.dashpage) openDashPage(b.dataset.dashpage);
       else if (b.dataset.wopage) openWoPage(b.dataset.wopage);
+      else if (b.dataset.kaspage) openKasPage(b.dataset.kaspage);
       else if (b.dataset.setpage) openSetPage(b.dataset.setpage);
     });
     m.addEventListener('keydown', e => {
@@ -584,7 +586,7 @@ function logout(msg, forceRefresh) {
   stopAutoSync();
   initialPasswordChangeTicket = '';
   state.loadSeq++; state.loading = false; state.user = null; state.dataVersion = ''; state.sessionToken = ''; state.data = null; state.byCat = {}; state.groups = {}; state.clientIdCounts = new Map(); state.wjDirty = false; state.pola = ''; state.polaDirty = false;
-  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo';
+  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset();
   session.clear();
   const cacheClear = cache.clear();
   state.wilayah = null; state.wilayahDraft = []; state.wilayahDrafts = Object.create(null); state.wilayahSelected = ''; setNote('wjmsg', '');
@@ -695,7 +697,7 @@ function enterApp(user) {
   state.menuAccess = menuCached(user.nik); state.menuAt = 0; state.menuLoading = false;   // sidebar langsung benar; disegarkan dari server di bawah
   state.dataVersion = '';
   state.sessionToken = (session.get() || {}).token || '';
-  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo';
+  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset();
   paintUser(user);
   state.cat = 'a'; state.q = ''; state.branch = ''; state.staf = ''; state.page = 0; state.sort = { label: '', dir: 1 };
   resetUpload(); setNote('setmsg', ''); setNote('wjmsg', ''); setNote('rb-setting-msg', ''); setNote('pola-msg', ''); state.wjDirty = false; state.pola = ''; state.polaDirty = false;
@@ -4809,6 +4811,254 @@ async function exportAnalisaCabang() {
 }
 
 /* ---------------------------------------------------------------------
+   Buku Kas: Saldo Awal, Penerimaan Kas, Pengeluaran Kas, Setor Kas, Saldo Kas.
+   Isi tiap halaman dibangun di sini (kontainer p-kas-* ada di index.html). Data disimpan server di sheet Buku_Kas per NIK.
+   --------------------------------------------------------------------- */
+const KAS_PAGES = ['awal', 'terima', 'keluar', 'setor', 'saldo'];
+const KAS_TITLE = { awal: 'Saldo Awal', terima: 'Penerimaan Kas', keluar: 'Pengeluaran Kas (Credit)', setor: 'Setor Kas (Credit)', saldo: 'Saldo Kas' };
+const KAS_LEAD = {
+  awal: 'Catat saldo awal kas per tanggal. Satu saldo awal untuk satu tanggal.',
+  terima: 'Input penerimaan kas, bisa lebih dari satu data. Total penerimaan = Debit dikurangi Credit.',
+  keluar: 'Input pengeluaran kas (Credit), bisa lebih dari satu data.',
+  setor: 'Input setor kas (Credit), bisa lebih dari satu data.',
+  saldo: 'Buku kas per tanggal: Saldo Awal, Penerimaan Kas per Nama Fo, Pengeluaran Kas, lalu Setor Kas.'
+};
+const KAS_JENIS = { awal: 'AWAL', terima: 'TERIMA', keluar: 'KELUAR', setor: 'SETOR' };
+const KAS_SAVINGS = [['w', 'Simp. Wajib'], ['s', 'Sukarela'], ['h', 'Hari Raya'], ['p', 'Pokok']];   // kunci + D / C
+const kas = { built: {}, rows: {}, busy: false, editAwal: '' };
+const kasToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const kasNum = v => { const n = Number(String(v == null ? '' : v).replace(/[^\d]/g, '')); return isFinite(n) ? n : 0; };
+const kasTotal = o => (o.ang || 0) + (o.pel || 0) + ((o.wD || 0) - (o.wC || 0)) + ((o.sD || 0) - (o.sC || 0)) + ((o.hD || 0) - (o.hC || 0)) + ((o.pD || 0) - (o.pC || 0));
+const kasDash = n => n ? fmt(n) : '-';
+const kasToken = () => (session.get() || {}).token;
+
+function kasReset() {
+  KAS_PAGES.forEach(k => { const e = $('p-kas-' + k); if (e) e.replaceChildren(); });
+  kas.built = {}; kas.rows = {}; kas.busy = false; kas.editAwal = '';
+}
+function menuFirstKas() { return KAS_PAGES.find(k => menuOn('kas.' + k)) || 'awal'; }
+function selectKasPage(which) {
+  if (KAS_PAGES.indexOf(which) < 0) which = 'awal';
+  if (state.user && !menuOn('kas.' + which)) which = menuFirstKas();
+  state.kasPage = which;
+  KAS_PAGES.forEach(k => { $('p-kas-' + k).hidden = k !== which; });
+  document.querySelectorAll('[data-kaspage]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kaspage === which)));
+  if (!kas.built[which]) { kasBuild(which); kas.built[which] = true; }
+  kasLoad(which);
+}
+function openKasPage(which) { state.kasPage = which; selectTab('kas'); }
+
+function kasField(label, key, kind, value, cls) {
+  const num = kind === 'num';
+  const input = h('input', { type: 'text', 'data-k': key, class: 'kas-in', autocomplete: 'off', inputmode: num ? 'numeric' : null, maxlength: num ? 16 : 120, placeholder: num ? '0' : '' });
+  input.value = value == null || value === '' || (num && !value) ? '' : (num ? fmt(value) : value);
+  if (num) input.addEventListener('input', () => { const d = String(input.value).replace(/\D/g, ''); input.value = d ? fmt(Number(d)) : ''; });
+  return h('label', { class: 'kas-field' + (cls ? ' ' + cls : '') }, h('span', { text: label }), input);
+}
+function kasReadCard(card) {
+  const o = { id: card.dataset.id || '' };
+  card.querySelectorAll('input[data-k]').forEach(i => { const k = i.dataset.k; o[k] = (k === 'kode' || k === 'nama') ? i.value.trim() : kasNum(i.value); });
+  return o;
+}
+function kasRowCard(which, d) {
+  d = d || {};
+  const card = h('div', { class: 'kas-row' });
+  if (d.id) card.dataset.id = d.id;
+  const rm = h('button', { type: 'button', class: 'btn ghost sm kas-rm', text: 'Hapus baris' });
+  rm.onclick = () => {
+    const wrap = card.parentElement;
+    card.remove();
+    if (!wrap.children.length) wrap.append(kasRowCard(which));
+  };
+  if (which === 'terima') {
+    const total = h('output', { text: '0' });
+    card.append(h('div', { class: 'kas-grid' },
+      kasField('Kode Center', 'kode', 'text', d.kode), kasField('Nama Fo', 'nama', 'text', d.nama),
+      kasField('Angsuran (D)', 'ang', 'num', d.ang), kasField('Pelunasan (D)', 'pel', 'num', d.pel),
+      KAS_SAVINGS.map(([k, l]) => h('fieldset', { class: 'kas-pair' }, h('legend', { text: l }),
+        kasField('Debit', k + 'D', 'num', d[k + 'D']), kasField('Credit', k + 'C', 'num', d[k + 'C'])))),
+      h('div', { class: 'kas-foot' }, h('span', { class: 'kas-total' }, 'Total penerimaan kas (D − C): ', total), rm));
+    const upd = () => { const t = kasTotal(kasReadCard(card)); total.textContent = (t < 0 ? '-' : '') + 'Rp ' + fmt(Math.abs(t)); total.className = t < 0 ? 'neg' : ''; };
+    card.addEventListener('input', upd); upd();
+  } else {
+    card.append(h('div', { class: 'kas-grid kas-grid-2' },
+      kasField('Nama Pengeluaran', 'nama', 'text', d.nama), kasField('Nominal', 'nominal', 'num', d.nominal)),
+      h('div', { class: 'kas-foot' }, rm));
+  }
+  return card;
+}
+function kasHead(which) {
+  return h('div', { class: 'dhead page-heading' }, h('div', null,
+    h('div', { class: 'eyebrow' }, h('span', { class: 'eyebrow-dot' }), ' BUKU KAS'),
+    h('h1', { class: 'ph', text: KAS_TITLE[which] }), h('p', { class: 'lead', text: KAS_LEAD[which] })));
+}
+function kasDateFilter(which, label) {
+  const inp = h('input', { type: 'date', id: 'kas-date-' + which, value: kasToday() });
+  inp.onchange = () => kasLoad(which);
+  return h('section', { class: 'an-filter-panel kas-filter' }, h('label', null, label || 'Tanggal', inp));
+}
+function kasBuild(which) {
+  const root = $('p-kas-' + which), msg = h('p', { id: 'kas-msg-' + which, class: 'note', role: 'status' });
+  const listWrap = h('div', { class: 'tw an-table-wrap y2-wrap' }, h('table', { id: 'kas-list-' + which, class: 'an-table kas-table' }));
+  if (which === 'saldo') {
+    root.append(kasHead(which), kasDateFilter(which, 'Tanggal Buku Kas'),
+      h('section', { class: 'an-panel' }, h('div', { class: 'an-panel-head' }, h('div', null, h('h2', { text: 'Saldo Kas' }), h('p', { id: 'kas-cap-saldo', text: 'Memuat…' }))), listWrap), msg);
+    return;
+  }
+  if (which === 'awal') {
+    const nom = kasField('Nominal Saldo Awal', 'nominal', 'num', '');
+    const save = h('button', { type: 'button', class: 'btn fit', id: 'kas-save-awal', text: 'Save' });
+    const cancel = h('button', { type: 'button', class: 'btn ghost', id: 'kas-cancel-awal', text: 'Batal edit', hidden: true });
+    cancel.hidden = true;
+    save.onclick = kasSaveAwal; cancel.onclick = kasResetAwal;
+    root.append(kasHead(which),
+      h('section', { class: 'an-panel kas-form' }, h('div', { class: 'an-panel-head' }, h('div', null, h('h2', { id: 'kas-form-title-awal', text: 'Form Saldo Awal' }))),
+        h('div', { class: 'kas-grid kas-grid-2' },
+          h('label', { class: 'kas-field' }, h('span', { text: 'Tanggal' }), h('input', { type: 'date', id: 'kas-date-awal', class: 'kas-in', value: kasToday() })), nom),
+        h('div', { class: 'kas-foot' }, save, cancel)),
+      h('section', { class: 'an-panel' }, h('div', { class: 'an-panel-head' }, h('div', null, h('h2', { text: 'Daftar Saldo Awal' }), h('p', { text: 'Edit atau hapus saldo awal yang sudah disimpan.' }))), listWrap), msg);
+    return;
+  }
+  const rows = h('div', { class: 'kas-rows', id: 'kas-rows-' + which }, kasRowCard(which));
+  const add = h('button', { type: 'button', class: 'btn ghost', text: '+ Tambah Baris' });
+  const reset = h('button', { type: 'button', class: 'btn ghost', text: 'Kosongkan Form' });
+  const save = h('button', { type: 'button', class: 'btn fit', id: 'kas-save-' + which, text: 'Simpan Semua' });
+  add.onclick = () => rows.append(kasRowCard(which));
+  reset.onclick = () => { rows.replaceChildren(kasRowCard(which)); setNote('kas-msg-' + which, ''); };
+  save.onclick = () => kasSave(which);
+  root.append(kasHead(which), kasDateFilter(which),
+    h('section', { class: 'an-panel kas-form' }, h('div', { class: 'an-panel-head' }, h('div', null, h('h2', { text: 'Form ' + KAS_TITLE[which] }), h('p', { text: 'Tanggal transaksi mengikuti filter tanggal di atas.' }))),
+      rows, h('div', { class: 'kas-foot' }, add, reset, save)),
+    h('section', { class: 'an-panel' }, h('div', { class: 'an-panel-head' }, h('div', null, h('h2', { text: 'Data Tersimpan' }), h('p', { id: 'kas-cap-' + which, text: 'Memuat…' }))), listWrap), msg);
+}
+
+async function kasLoad(which) {
+  const table = $('kas-list-' + which);
+  if (!table) return;
+  const params = { token: kasToken() };
+  if (which === 'saldo') params.tanggal = $('kas-date-saldo').value;
+  else { params.jenis = KAS_JENIS[which]; if (which !== 'awal') params.tanggal = $('kas-date-' + which).value; }
+  if (which !== 'awal' && !params.tanggal) return;
+  setNote('kas-msg-' + which, '');
+  try {
+    const r = await api('webKasList', params, { retry: true });
+    if (r.code === 'SESSION_REQUIRED') return logout(r.error);
+    if (!r.ok) return setNote('kas-msg-' + which, r.error || 'Gagal memuat data.', 'bad');
+    kas.rows[which] = r.rows || [];
+    if (which === 'saldo') kasRenderSaldo(r.rows || [], params.tanggal);
+    else kasRenderList(which);
+  } catch (err) { setNote('kas-msg-' + which, err && err.message ? err.message : 'Jaringan tidak dapat dihubungi.', 'bad'); }
+}
+function kasActionCell(which, row) {
+  const ed = h('button', { type: 'button', class: 'btn ghost sm', text: 'Edit' }), del = h('button', { type: 'button', class: 'btn ghost sm kas-danger', text: 'Hapus' });
+  ed.onclick = () => kasEdit(which, row); del.onclick = () => kasDelete(which, row);
+  return h('td', { class: 'kas-act' }, ed, del);
+}
+function kasRenderList(which) {
+  const table = $('kas-list-' + which), rows = kas.rows[which] || [];
+  const th = (arr) => h('thead', null, h('tr', null, arr.map((t, i) => h('th', { class: i && i < arr.length - 1 && t !== 'Nama Fo' && t !== 'Nama Pengeluaran' && t !== 'Kode Center' ? 'num' : '', text: t }))));
+  const empty = n => table.replaceChildren(table.tHead || th(['Data']), h('tbody', null, h('tr', null, h('td', { colspan: n, class: 'an-empty-cell', text: 'Belum ada data.' }))));
+  if (which === 'awal') {
+    table.replaceChildren(th(['Tanggal', 'Nominal', 'Aksi']));
+    if (!rows.length) return empty(3);
+    table.append(h('tbody', null, rows.map(r => h('tr', null, h('th', { scope: 'row', text: analisaLabelDate(r.tanggal) }), h('td', { class: 'num', text: 'Rp ' + fmt(r.nominal) }), kasActionCell(which, r)))));
+    return;
+  }
+  const cap = $('kas-cap-' + which), sum = rows.reduce((a, r) => a + r.nominal, 0);
+  cap.textContent = rows.length ? fmt(rows.length) + ' data · total Rp ' + fmt(sum) + ' · ' + analisaLabelDate($('kas-date-' + which).value) : 'Belum ada data pada ' + analisaLabelDate($('kas-date-' + which).value) + '.';
+  if (which === 'terima') {
+    const heads = ['No', 'Kode Center', 'Nama Fo', 'Angsuran (D)', 'Pelunasan (D)', 'Wajib D', 'Wajib C', 'Sukarela D', 'Sukarela C', 'Hari Raya D', 'Hari Raya C', 'Pokok D', 'Pokok C', 'Total', 'Aksi'];
+    table.replaceChildren(th(heads));
+    if (!rows.length) return empty(heads.length);
+    table.append(h('tbody', null, rows.map((r, i) => h('tr', null, h('td', { class: 'num', text: String(i + 1) }), h('td', { text: r.kode || '-' }), h('th', { scope: 'row', text: r.nama }),
+      [r.ang, r.pel, r.wD, r.wC, r.sD, r.sC, r.hD, r.hC, r.pD, r.pC].map(v => h('td', { class: 'num', text: kasDash(v) })),
+      h('td', { class: 'num kas-strong', text: (r.nominal < 0 ? '-' : '') + fmt(Math.abs(r.nominal)) }), kasActionCell(which, r)))),
+      h('tfoot', null, h('tr', null, h('th', { colspan: 13, text: 'TOTAL PENERIMAAN KAS' }), h('td', { class: 'num', text: (sum < 0 ? '-' : '') + fmt(Math.abs(sum)) }), h('td'))));
+    return;
+  }
+  const heads = ['No', 'Nama Pengeluaran', 'Nominal (Credit)', 'Aksi'];
+  table.replaceChildren(th(heads));
+  if (!rows.length) return empty(heads.length);
+  table.append(h('tbody', null, rows.map((r, i) => h('tr', null, h('td', { class: 'num', text: String(i + 1) }), h('th', { scope: 'row', text: r.nama }), h('td', { class: 'num', text: fmt(r.nominal) }), kasActionCell(which, r)))),
+    h('tfoot', null, h('tr', null, h('th', { colspan: 2, text: 'TOTAL' }), h('td', { class: 'num', text: fmt(sum) }), h('td'))));
+}
+function kasEdit(which, row) {
+  if (which === 'awal') {
+    kas.editAwal = row.id; $('kas-date-awal').value = row.tanggal;
+    const i = $('p-kas-awal').querySelector('input[data-k=nominal]'); i.value = fmt(row.nominal); i.focus();
+    $('kas-save-awal').textContent = 'Simpan Perubahan'; $('kas-cancel-awal').hidden = false; $('kas-form-title-awal').textContent = 'Edit Saldo Awal';
+    return;
+  }
+  $('kas-rows-' + which).replaceChildren(kasRowCard(which, row));
+  setNote('kas-msg-' + which, 'Mengedit 1 data. Ubah isinya lalu klik Simpan Semua.', '');
+  $('kas-rows-' + which).scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function kasResetAwal() {
+  kas.editAwal = '';
+  $('p-kas-awal').querySelector('input[data-k=nominal]').value = '';
+  $('kas-save-awal').textContent = 'Save'; $('kas-cancel-awal').hidden = true; $('kas-form-title-awal').textContent = 'Form Saldo Awal';
+}
+async function kasPost(action, data, which, okText) {
+  if (kas.busy) return false;
+  kas.busy = true; setNote('kas-msg-' + which, 'Menyimpan…', '');
+  try {
+    const r = await api(action, Object.assign({ token: kasToken() }, data));
+    if (r.code === 'SESSION_REQUIRED') { logout(r.error); return false; }
+    if (!r.ok) { setNote('kas-msg-' + which, r.error || 'Gagal.', 'bad'); return false; }
+    setNote('kas-msg-' + which, okText(r), 'good');
+    return true;
+  } catch (err) { setNote('kas-msg-' + which, err && err.message ? err.message : 'Jaringan tidak dapat dihubungi.', 'bad'); return false; }
+  finally { kas.busy = false; }
+}
+async function kasSaveAwal() {
+  const nominal = kasNum($('p-kas-awal').querySelector('input[data-k=nominal]').value), tanggal = $('kas-date-awal').value;
+  if (!tanggal) return setNote('kas-msg-awal', 'Tanggal wajib diisi.', 'bad');
+  if (!(nominal > 0)) return setNote('kas-msg-awal', 'Nominal saldo awal harus lebih dari 0.', 'bad');
+  const ok = await kasPost('webKasSave', { jenis: 'AWAL', tanggal, rows: JSON.stringify([{ id: kas.editAwal, nominal }]) }, 'awal', () => 'Saldo awal tersimpan.');
+  if (ok) { kasResetAwal(); kasLoad('awal'); }
+}
+async function kasSave(which) {
+  const tanggal = $('kas-date-' + which).value;
+  if (!tanggal) return setNote('kas-msg-' + which, 'Tanggal wajib diisi.', 'bad');
+  const rows = [...$('kas-rows-' + which).children].map(kasReadCard);
+  const ok = await kasPost('webKasSave', { jenis: KAS_JENIS[which], tanggal, rows: JSON.stringify(rows) }, which, r => fmt(r.saved) + ' data tersimpan.');
+  if (ok) { $('kas-rows-' + which).replaceChildren(kasRowCard(which)); kasLoad(which); }
+}
+async function kasDelete(which, row) {
+  if (!window.confirm('Hapus data ini?')) return;
+  const ok = await kasPost('webKasDelete', { ids: JSON.stringify([row.id]) }, which, () => 'Data dihapus.');
+  if (ok) { if (which === 'awal' && kas.editAwal === row.id) kasResetAwal(); kasLoad(which); }
+}
+
+// Saldo Kas: Saldo Awal, Penerimaan Kas (satu baris per Nama Fo), Pengeluaran Kas, Setor Kas; saldo berjalan.
+function kasSaldoLines(rows) {
+  const lines = []; let saldo = 0;
+  const add = (name, d, c) => { saldo += d - c; lines.push({ name, d, c, saldo }); };
+  add('Saldo Awal', rows.filter(r => r.jenis === 'AWAL').reduce((a, r) => a + r.nominal, 0), 0);
+  const fo = new Map();
+  rows.filter(r => r.jenis === 'TERIMA').forEach(r => {
+    const k = r.nama.toLowerCase(), g = fo.get(k) || { name: r.nama, d: 0, c: 0 };
+    g.d += r.ang + r.pel + r.wD + r.sD + r.hD + r.pD; g.c += r.wC + r.sC + r.hC + r.pC;
+    fo.set(k, g);
+  });
+  fo.forEach(g => add('Penerimaan Kas - ' + g.name, g.d, g.c));
+  rows.filter(r => r.jenis === 'KELUAR').forEach(r => add('Pengeluaran Kas - ' + r.nama, 0, r.nominal));
+  rows.filter(r => r.jenis === 'SETOR').forEach(r => add('Setor Kas - ' + r.nama, 0, r.nominal));
+  return lines;
+}
+function kasRenderSaldo(rows, tanggal) {
+  const table = $('kas-list-saldo'), lines = kasSaldoLines(rows);
+  const td = (t, cls) => h('td', { class: 'num' + (cls ? ' ' + cls : ''), text: t });
+  const sal = v => td((v < 0 ? '-' : '') + fmt(Math.abs(v)), v < 0 ? 'neg' : 'kas-strong');
+  const D = lines.reduce((a, l) => a + l.d, 0), C = lines.reduce((a, l) => a + l.c, 0), end = lines.length ? lines[lines.length - 1].saldo : 0;
+  $('kas-cap-saldo').textContent = 'Buku kas ' + analisaLabelDate(tanggal) + (rows.some(r => r.jenis === 'AWAL') ? '' : ' · belum ada saldo awal pada tanggal ini');
+  table.replaceChildren(
+    h('thead', null, h('tr', null, ['No', 'Nama Transaksi', 'Debit', 'Credit', 'Saldo'].map((t, i) => h('th', { class: i > 1 ? 'num' : '', text: t })))),
+    h('tbody', null, lines.map((l, i) => h('tr', null, td(String(i + 1)), h('th', { scope: 'row', text: l.name }), td(kasDash(l.d)), td(kasDash(l.c)), sal(l.saldo)))),
+    h('tfoot', null, h('tr', null, h('th', { colspan: 2, text: 'SALDO AKHIR' }), td(kasDash(D)), td(kasDash(C)), sal(end))));
+}
+
+/* ---------------------------------------------------------------------
    Dashboard: Analisa Perbandingan (kode y2y)
    Selisih = nilai tanggal terbaru DIKURANG nilai tanggal terakhir akhir bulan sebelumnya (sheet Analisa).
    Contoh: data 19 Nov 2026 - data 30 Okt 2026. Plus (> 0) hijau, minus (< 0) merah.
@@ -5247,6 +5497,7 @@ function menuApply(redirect) {
   document.querySelectorAll('[data-dashpage]').forEach(b => { b.hidden = !menuOn('dashboard.' + b.dataset.dashpage); });
   document.querySelectorAll('[data-setpage]').forEach(b => { b.hidden = !menuOn('set.' + b.dataset.setpage); });
   document.querySelectorAll('[data-wopage]').forEach(b => { b.hidden = !menuOn('wo.' + b.dataset.wopage); });
+  document.querySelectorAll('[data-kaspage]').forEach(b => { b.hidden = !menuOn('kas.' + b.dataset.kaspage); });
   menuDropHiddenData();
   const nav = document.querySelector('#app>.tabs');
   if (nav) {
@@ -5261,6 +5512,7 @@ function menuApply(redirect) {
   if (cur === 'dashboard' && !menuOn('dashboard.' + state.dashboardPage)) selectDashboardPage(menuFirstDash() || 'move');
   if (cur === 'set' && !menuOn('set.' + state.settingPage)) setSettingPage(menuFirstSet());
   if (cur === 'wo' && !menuOn('wo.' + state.woPage)) selectWoPage(menuFirstWo());
+  if (cur === 'kas' && !menuOn('kas.' + state.kasPage)) selectKasPage(menuFirstKas());
 }
 
 // Ambil peta menu akun dari server. ADMINISTRATOR tidak perlu (selalu semua menu). Gagal / server lama: aturan terakhir tetap dipakai.

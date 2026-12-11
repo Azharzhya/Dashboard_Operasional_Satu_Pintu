@@ -1518,3 +1518,27 @@ th.num .th{flex-direction:row-reverse}
 .y2-cards .kb-ico{width:32px;height:32px;right:12px;top:12px;border-radius:10px}
 .y2-cards .kb-ico svg{width:17px;height:17px}
 @media(max-width:520px){.y2-cards .kb-value{font-size:20px}}
+
+/* ---------- Buku Kas ---------- */
+.kas-filter{grid-template-columns:minmax(200px,320px)}
+.kas-form{margin-bottom:14px}
+.kas-rows{display:grid;gap:12px;margin-bottom:4px}
+.kas-row{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}
+.kas-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kas-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kas-field{display:grid;gap:5px;min-width:0;color:var(--mute);font-size:11px;font-weight:700}
+.kas-in{width:100%;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line-2);border-radius:9px;background:#fff;color:var(--ink);font:600 13px var(--font-body)}
+.kas-in:focus{outline:2px solid var(--em);outline-offset:1px}
+.kas-pair{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:8px 10px 10px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.kas-pair legend{padding:0 6px;color:var(--em-dd);font-size:11px;font-weight:800}
+.kas-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.kas-total{margin-right:auto;color:var(--em-dd);font-size:12px;font-weight:800}
+.kas-total output{font-size:14px}
+.kas-table{min-width:560px}
+#kas-list-terima{min-width:1180px}
+.kas-act{white-space:nowrap}.kas-act .btn+.btn{margin-left:6px}
+.kas-danger{color:#b42318}
+.kas-strong{font-weight:800}
+.kas-table .neg,.kas-total .neg{color:#b42318;font-weight:800}
+@media(max-width:900px){.kas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.kas-grid,.kas-grid-2{grid-template-columns:1fr}.kas-pair{grid-column:auto}}

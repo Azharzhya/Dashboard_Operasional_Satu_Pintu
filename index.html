@@ -112,6 +112,18 @@
       <button type="button" class="tab-sub-item" data-dashpage="move" aria-pressed="false">Rekening Bergerak</button>
       <button type="button" class="tab-sub-item" data-dashpage="dash" aria-pressed="false">Tool PAR</button>
     </div>
+    <button class="tab" role="tab" id="t-kas" aria-controls="p-kas" aria-selected="false" aria-expanded="false" tabindex="-1" type="button" aria-label="Buku Kas">
+      <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg></span>
+      <span class="tab-text">Buku Kas</span>
+      <span class="tab-caret" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
+    </button>
+    <div class="tab-sub" id="sub-kas" role="group" aria-label="Sub menu Buku Kas" hidden>
+      <button type="button" class="tab-sub-item" data-kaspage="awal" aria-pressed="true">Saldo Awal</button>
+      <button type="button" class="tab-sub-item" data-kaspage="terima" aria-pressed="false">Penerimaan Kas</button>
+      <button type="button" class="tab-sub-item" data-kaspage="keluar" aria-pressed="false">Pengeluaran Kas</button>
+      <button type="button" class="tab-sub-item" data-kaspage="setor" aria-pressed="false">Setor Kas</button>
+      <button type="button" class="tab-sub-item" data-kaspage="saldo" aria-pressed="false">Saldo Kas</button>
+    </div>
     <button class="tab" role="tab" id="t-wo" aria-controls="p-wo" aria-selected="false" aria-expanded="false" tabindex="-1" type="button" aria-label="Write-Off">
       <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
       <span class="tab-text">Write-Off</span>
@@ -523,6 +535,13 @@
     </div>
 
     <!-- Write-Off: satu menu utama dengan tiga sub menu (dibuka lewat dropdown pada tombol Write-Off) -->
+    <!-- Buku Kas: isi tiap halaman dibangun oleh dashboard.js (bagian "Buku Kas") -->
+    <div id="p-kas" role="tabpanel" aria-labelledby="t-kas" hidden></div>
+    <div id="p-kas-awal" role="tabpanel" aria-labelledby="t-kas" hidden></div>
+    <div id="p-kas-terima" role="tabpanel" aria-labelledby="t-kas" hidden></div>
+    <div id="p-kas-keluar" role="tabpanel" aria-labelledby="t-kas" hidden></div>
+    <div id="p-kas-setor" role="tabpanel" aria-labelledby="t-kas" hidden></div>
+    <div id="p-kas-saldo" role="tabpanel" aria-labelledby="t-kas" hidden></div>
     <div id="p-wo" role="tabpanel" aria-labelledby="t-wo" hidden>
     <!-- Eksekusi Write-Off: filter -> Proses Data (ID_EWO) -> area kerja -> Eksekusi Data -->
     <div id="p-ewo" role="tabpanel" aria-labelledby="t-wo" hidden>
@@ -845,16 +864,16 @@
           <h1 class="ph">Versi &amp; Changelog</h1>
           <p class="lead">Catatan fitur, penyempurnaan, dan perbaikan Dashboard Operasional Satu Pintu dari fondasi awal hingga rilis saat ini.</p>
         </div>
-        <span class="version-current"><i></i> Versi saat ini <b>v.20.29</b></span>
+        <span class="version-current"><i></i> Versi saat ini <b>v.20.30</b></span>
       </div>
 
       <section class="version-overview" aria-label="Ringkasan versi saat ini">
         <div class="version-overview-main">
           <span class="version-overview-label">RILIS TERBARU</span>
-          <strong>Dashboard Operasional Satu Pintu v.20.29</strong>
-          <p>Sub menu baru Dashboard &gt; Analisa Perbandingan dengan filter Perhitungan (Year to Year, Year to Now, Month to Month, Month to Now, Day to Day), per cabang dan per Korcab, dengan sel hijau untuk plus dan merah untuk minus.</p>
+          <strong>Dashboard Operasional Satu Pintu v.20.30</strong>
+          <p>Menu baru Buku Kas: Saldo Awal, Penerimaan Kas, Pengeluaran Kas, Setor Kas, dan Saldo Kas dengan tabel No | Nama Transaksi | Debit | Credit | Saldo.</p>
         </div>
-        <div class="version-overview-stat"><strong>20.29</strong><span>Versi terbaru</span></div>
+        <div class="version-overview-stat"><strong>20.30</strong><span>Versi terbaru</span></div>
         <div class="version-overview-stat"><strong>31 + 2</strong><span>Catatan rilis &amp; fondasi</span></div>
       </section>
 
@@ -865,7 +884,17 @@
 
       <div id="version-list" class="version-list">
         <details class="version-item" open>
-          <summary><span class="version-marker latest">20.29</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.29</b><small>Sub menu Dashboard &gt; Analisa Perbandingan (selisih per cabang dan per Korcab)</small></span><span class="version-tag">DASHBOARD</span></summary>
+          <summary><span class="version-marker latest">20.30</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.30</b><small>Menu baru Buku Kas (Saldo Awal, Penerimaan, Pengeluaran, Setor, Saldo Kas)</small></span><span class="version-tag">BUKU KAS</span></summary>
+          <div class="version-body"><ul>
+            <li>Menu utama baru “Buku Kas” dengan lima sub menu: Saldo Awal (Save, Edit, Hapus), Penerimaan Kas, Pengeluaran Kas (Credit), Setor Kas (Credit), dan Saldo Kas.</li>
+            <li>Penerimaan Kas: banyak baris sekaligus (Kode Center, Nama Fo, Angsuran D, Pelunasan D, serta Simp. Wajib, Sukarela, Hari Raya, dan Pokok masing-masing Debit dan Credit); total penerimaan = Debit dikurangi Credit. Pengeluaran Kas dan Setor Kas: banyak baris dengan Nama Pengeluaran dan Nominal.</li>
+            <li>Saldo Kas: tabel No | Nama Transaksi | Debit | Credit | Saldo per tanggal, berurutan Saldo Awal, Penerimaan Kas (satu baris per Nama Fo), Pengeluaran Kas, lalu Setor Kas, dengan saldo berjalan dan Saldo Akhir.</li>
+            <li>Data tersimpan di sheet Buku_Kas (dibuat otomatis); tiap akun hanya melihat dan mengubah catatannya sendiri. Tiap sub menu bisa ditampilkan atau disembunyikan per tingkat lewat Manajemen.</li>
+            <li>Server: file baru BukuKas.gs, serta Akses.gs dan Manajemen.gs diperbarui; wajib redeploy Apps Script dengan Version “New version”.</li>
+          </ul></div>
+        </details>
+        <details class="version-item">
+          <summary><span class="version-marker">20.29</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.29</b><small>Sub menu Dashboard &gt; Analisa Perbandingan (selisih per cabang dan per Korcab)</small></span><span class="version-tag">DASHBOARD</span></summary>
           <div class="version-body"><ul>
             <li>Sub menu baru “Analisa Perbandingan” di Dashboard, bersumber dari sheet Analisa. Filter “Perhitungan Analisa Perbandingan” (bawaan Day to Day): Year to Year = akhir tahun ini - akhir tahun sebelumnya; Year to Now = tanggal terbaru - akhir bulan tahun sebelumnya; Month to Month = akhir bulan tahun ini - akhir bulan tahun sebelumnya; Month to Now = tanggal terbaru - akhir bulan sebelumnya; Day to Day = hari ini (terbaru) - hari kemarin. Pilihan yang tanggalnya tidak ditemukan di data tidak ditampilkan.</li>
             <li>Tabel “Perbandingan: Analisa per Cabang”: Nama Cabang, Member, Disburse, Outs. Loan, Saving, Repayment, Margin, Member PAR, dan Outs. PAR, lengkap dengan baris total.</li>
