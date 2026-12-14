@@ -4818,7 +4818,7 @@ const KAS_PAGES = ['awal', 'terima', 'keluar', 'setor', 'saldo'];
 const KAS_TITLE = { awal: 'Saldo Awal', terima: 'Penerimaan Kas', keluar: 'Pengeluaran Kas (Credit)', setor: 'Setor Kas (Credit)', saldo: 'Saldo Kas' };
 const KAS_LEAD = {
   awal: 'Catat saldo awal kas per tanggal. Satu saldo awal untuk satu tanggal.',
-  terima: 'Input penerimaan kas, bisa lebih dari satu data. Total penerimaan = Debit dikurangi Credit.',
+  terima: 'Input penerimaan kas, bisa lebih dari satu data. Total penerimaan = Debit (Angsuran, Pelunasan, Dana Resiko, dan Debit simpanan) dikurangi Credit.',
   keluar: 'Input pengeluaran kas (Credit), bisa lebih dari satu data.',
   setor: 'Input setor kas (Credit), bisa lebih dari satu data.',
   saldo: 'Buku kas per tanggal: Saldo Awal, Penerimaan Kas per Nama Fo, Pengeluaran Kas, lalu Setor Kas.'
@@ -4828,7 +4828,7 @@ const KAS_SAVINGS = [['w', 'Simp. Wajib'], ['s', 'Sukarela'], ['h', 'Hari Raya']
 const kas = { built: {}, rows: {}, busy: false, editAwal: '', cabang: '', admin: false, cabangList: [], saldoView: null };
 const kasToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const kasNum = v => { const n = Number(String(v == null ? '' : v).replace(/[^\d]/g, '')); return isFinite(n) ? n : 0; };
-const kasTotal = o => (o.ang || 0) + (o.pel || 0) + ((o.wD || 0) - (o.wC || 0)) + ((o.sD || 0) - (o.sC || 0)) + ((o.hD || 0) - (o.hC || 0)) + ((o.pD || 0) - (o.pC || 0));
+const kasTotal = o => (o.ang || 0) + (o.pel || 0) + (o.dr || 0) + ((o.wD || 0) - (o.wC || 0)) + ((o.sD || 0) - (o.sC || 0)) + ((o.hD || 0) - (o.hC || 0)) + ((o.pD || 0) - (o.pC || 0));
 const kasDash = n => n ? fmt(n) : '-';
 const kasToken = () => (session.get() || {}).token;
 
@@ -4872,10 +4872,11 @@ function kasRowCard(which, d) {
   };
   if (which === 'terima') {
     const total = h('output', { text: '0' });
-    card.append(h('div', { class: 'kas-grid' },
+    card.append(h('div', { class: 'kas-grid kas-grid-5' },
       kasField('Kode Center', 'kode', 'text', d.kode), kasField('Nama Fo', 'nama', 'text', d.nama),
       kasField('Angsuran (D)', 'ang', 'num', d.ang), kasField('Pelunasan (D)', 'pel', 'num', d.pel),
-      KAS_SAVINGS.map(([k, l]) => h('fieldset', { class: 'kas-pair' }, h('legend', { text: l }),
+      kasField('Dana Resiko (D)', 'dr', 'num', d.dr)),
+      h('div', { class: 'kas-grid' }, KAS_SAVINGS.map(([k, l]) => h('fieldset', { class: 'kas-pair' }, h('legend', { text: l }),
         kasField('Debit', k + 'D', 'num', d[k + 'D']), kasField('Credit', k + 'C', 'num', d[k + 'C'])))),
       h('div', { class: 'kas-foot' }, h('span', { class: 'kas-total' }, 'Total penerimaan kas (D − C): ', total), rm));
     const upd = () => { const t = kasTotal(kasReadCard(card)); total.textContent = (t < 0 ? '-' : '') + 'Rp ' + fmt(Math.abs(t)); total.className = t < 0 ? 'neg' : ''; };
@@ -4992,13 +4993,13 @@ function kasRenderList(which) {
   const cap = $('kas-cap-' + which), sum = rows.reduce((a, r) => a + r.nominal, 0);
   cap.textContent = rows.length ? fmt(rows.length) + ' data · total Rp ' + fmt(sum) + ' · ' + analisaLabelDate($('kas-date-' + which).value) : 'Belum ada data pada ' + analisaLabelDate($('kas-date-' + which).value) + '.';
   if (which === 'terima') {
-    const heads = ['No', 'Kode Center', 'Nama Fo', 'Angsuran (D)', 'Pelunasan (D)', 'Wajib D', 'Wajib C', 'Sukarela D', 'Sukarela C', 'Hari Raya D', 'Hari Raya C', 'Pokok D', 'Pokok C', 'Total', 'Input Oleh', 'Aksi'];
+    const heads = ['No', 'Kode Center', 'Nama Fo', 'Angsuran (D)', 'Pelunasan (D)', 'Dana Resiko (D)', 'Wajib D', 'Wajib C', 'Sukarela D', 'Sukarela C', 'Hari Raya D', 'Hari Raya C', 'Pokok D', 'Pokok C', 'Total', 'Input Oleh', 'Aksi'];
     table.replaceChildren(th(heads));
     if (!rows.length) return empty(heads.length);
     table.append(h('tbody', null, rows.map((r, i) => h('tr', null, h('td', { class: 'num', text: String(i + 1) }), h('td', { text: r.kode || '-' }), h('th', { scope: 'row', text: r.nama }),
-      [r.ang, r.pel, r.wD, r.wC, r.sD, r.sC, r.hD, r.hC, r.pD, r.pC].map(v => h('td', { class: 'num', text: kasDash(v) })),
+      [r.ang, r.pel, r.dr, r.wD, r.wC, r.sD, r.sC, r.hD, r.hC, r.pD, r.pC].map(v => h('td', { class: 'num', text: kasDash(v) })),
       h('td', { class: 'num kas-strong', text: (r.nominal < 0 ? '-' : '') + fmt(Math.abs(r.nominal)) }), h('td', { text: r.oleh || '-' }), kasActionCell(which, r)))),
-      h('tfoot', null, h('tr', null, h('th', { colspan: 13, text: 'TOTAL PENERIMAAN KAS' }), h('td', { class: 'num', text: (sum < 0 ? '-' : '') + fmt(Math.abs(sum)) }), h('td'), h('td'))));
+      h('tfoot', null, h('tr', null, h('th', { colspan: 14, text: 'TOTAL PENERIMAAN KAS' }), h('td', { class: 'num', text: (sum < 0 ? '-' : '') + fmt(Math.abs(sum)) }), h('td'), h('td'))));
     return;
   }
   const heads = ['No', 'Nama Pengeluaran', 'Nominal (Credit)', 'Input Oleh', 'Aksi'];
@@ -5063,7 +5064,7 @@ function kasSaldoLines(rows) {
   const fo = new Map();
   rows.filter(r => r.jenis === 'TERIMA').forEach(r => {
     const k = r.nama.toLowerCase(), g = fo.get(k) || { name: r.nama, d: 0, c: 0 };
-    g.d += r.ang + r.pel + r.wD + r.sD + r.hD + r.pD; g.c += r.wC + r.sC + r.hC + r.pC;
+    g.d += r.ang + r.pel + (r.dr || 0) + r.wD + r.sD + r.hD + r.pD; g.c += r.wC + r.sC + r.hC + r.pC;   // Dana Resiko = Debit
     fo.set(k, g);
   });
   fo.forEach(g => add('Penerimaan Kas - ' + g.name, g.d, g.c));
@@ -5097,10 +5098,10 @@ async function kasExportSaldo() {
     main.push(['', 'SALDO AKHIR', D, C, end]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, analisaExportSheet('BUKU KAS: SALDO KAS', sub, ['No', 'Nama Transaksi', 'Debit', 'Credit', 'Saldo'], main, [6, 48, 18, 18, 18], [2, 3, 4]), 'Saldo Kas');
-    const det = v.rows.filter(r => r.jenis === 'TERIMA').map((r, i) => [i + 1, r.kode, r.nama, r.ang, r.pel, r.wD, r.wC, r.sD, r.sC, r.hD, r.hC, r.pD, r.pC, r.nominal, r.oleh]);
+    const det = v.rows.filter(r => r.jenis === 'TERIMA').map((r, i) => [i + 1, r.kode, r.nama, r.ang, r.pel, r.dr || 0, r.wD, r.wC, r.sD, r.sC, r.hD, r.hC, r.pD, r.pC, r.nominal, r.oleh]);
     XLSX.utils.book_append_sheet(wb, analisaExportSheet('RINCIAN PENERIMAAN KAS', sub,
-      ['No', 'Kode Center', 'Nama Fo', 'Angsuran (D)', 'Pelunasan (D)', 'Simp. Wajib D', 'Simp. Wajib C', 'Sukarela D', 'Sukarela C', 'Hari Raya D', 'Hari Raya C', 'Pokok D', 'Pokok C', 'Total (D-C)', 'Input Oleh'],
-      det, [6, 14, 28, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 17, 24], [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]), 'Rincian Penerimaan');
+      ['No', 'Kode Center', 'Nama Fo', 'Angsuran (D)', 'Pelunasan (D)', 'Dana Resiko (D)', 'Simp. Wajib D', 'Simp. Wajib C', 'Sukarela D', 'Sukarela C', 'Hari Raya D', 'Hari Raya C', 'Pokok D', 'Pokok C', 'Total (D-C)', 'Input Oleh'],
+      det, [6, 14, 28, 16, 16, 16, 15, 15, 15, 15, 15, 15, 15, 15, 17, 24], [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]), 'Rincian Penerimaan');
     const out = v.rows.filter(r => r.jenis === 'KELUAR' || r.jenis === 'SETOR').map((r, i) => [i + 1, r.jenis === 'KELUAR' ? 'Pengeluaran Kas' : 'Setor Kas', r.nama, r.nominal, r.oleh]);
     XLSX.utils.book_append_sheet(wb, analisaExportSheet('RINCIAN PENGELUARAN DAN SETOR KAS', sub, ['No', 'Jenis', 'Nama Pengeluaran', 'Nominal (Credit)', 'Input Oleh'], out, [6, 20, 40, 18, 24], [3]), 'Pengeluaran dan Setor');
     XLSX.writeFile(wb, 'Buku_Kas_' + v.cabang.replace(/[^A-Za-z0-9]+/g, '_') + '_' + v.tanggal + '.xlsx');

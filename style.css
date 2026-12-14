@@ -1526,6 +1526,8 @@ th.num .th{flex-direction:row-reverse}
 .kas-row{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}
 .kas-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .kas-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kas-grid-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.kas-grid+.kas-grid{margin-top:10px}
 .kas-field{display:grid;gap:5px;min-width:0;color:var(--mute);font-size:11px;font-weight:700}
 .kas-in{width:100%;min-width:0;height:38px;padding:0 10px;border:1px solid var(--line-2);border-radius:9px;background:#fff;color:var(--ink);font:600 13px var(--font-body)}
 .kas-in:focus{outline:2px solid var(--em);outline-offset:1px}
@@ -1535,7 +1537,7 @@ th.num .th{flex-direction:row-reverse}
 .kas-total{margin-right:auto;color:var(--em-dd);font-size:12px;font-weight:800}
 .kas-total output{font-size:14px}
 .kas-table{min-width:560px}
-#kas-list-terima{min-width:1180px}
+#kas-list-terima{min-width:1290px}
 .kas-act{white-space:nowrap}.kas-act .btn+.btn{margin-left:6px}
 .kas-danger{color:#b42318}
 .kas-strong{font-weight:800}

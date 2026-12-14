@@ -864,17 +864,17 @@
           <h1 class="ph">Versi &amp; Changelog</h1>
           <p class="lead">Catatan fitur, penyempurnaan, dan perbaikan Dashboard Operasional Satu Pintu dari fondasi awal hingga rilis saat ini.</p>
         </div>
-        <span class="version-current"><i></i> Versi saat ini <b>v.20.30</b></span>
+        <span class="version-current"><i></i> Versi saat ini <b>v.20.31</b></span>
       </div>
 
       <section class="version-overview" aria-label="Ringkasan versi saat ini">
         <div class="version-overview-main">
           <span class="version-overview-label">RILIS TERBARU</span>
-          <strong>Dashboard Operasional Satu Pintu v.20.30</strong>
-          <p>Menu baru Buku Kas: Saldo Awal, Penerimaan Kas, Pengeluaran Kas, Setor Kas, dan Saldo Kas dengan tabel No | Nama Transaksi | Debit | Credit | Saldo.</p>
+          <strong>Dashboard Operasional Satu Pintu v.20.31</strong>
+          <p>Buku Kas &gt; Penerimaan Kas: tambahan form Dana Resiko (Debit) yang ikut dihitung pada total penerimaan, Saldo Kas, dan unduhan Excel.</p>
         </div>
-        <div class="version-overview-stat"><strong>20.30</strong><span>Versi terbaru</span></div>
-        <div class="version-overview-stat"><strong>31 + 2</strong><span>Catatan rilis &amp; fondasi</span></div>
+        <div class="version-overview-stat"><strong>20.31</strong><span>Versi terbaru</span></div>
+        <div class="version-overview-stat"><strong>32 + 2</strong><span>Catatan rilis &amp; fondasi</span></div>
       </section>
 
       <div class="version-toolbar">
@@ -884,7 +884,16 @@
 
       <div id="version-list" class="version-list">
         <details class="version-item" open>
-          <summary><span class="version-marker latest">20.30</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.30</b><small>Menu baru Buku Kas (Saldo Awal, Penerimaan, Pengeluaran, Setor, Saldo Kas)</small></span><span class="version-tag">BUKU KAS</span></summary>
+          <summary><span class="version-marker latest">20.31</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.31</b><small>Buku Kas &gt; Penerimaan Kas: form Dana Resiko (Debit)</small></span><span class="version-tag">BUKU KAS</span></summary>
+          <div class="version-body"><ul>
+            <li>Penerimaan Kas: tambahan form “Dana Resiko (D)” pada tiap baris (setelah Pelunasan D), khusus Debit. Kolom “Dana Resiko (D)” juga tampil pada tabel Data Tersimpan.</li>
+            <li>Perhitungan disesuaikan: Total penerimaan per baris = Angsuran + Pelunasan + Dana Resiko + (Debit − Credit simpanan). Dana Resiko masuk ke kolom Debit pada baris “Penerimaan Kas - Nama Fo” di Saldo Kas, sehingga Saldo Akhir ikut berubah.</li>
+            <li>Unduhan Excel Saldo Kas: sheet Rincian Penerimaan mendapat kolom “Dana Resiko (D)”.</li>
+            <li>Server: BukuKas.gs diperbarui. Kolom baru “Dana Resiko D” ditambahkan otomatis di paling kanan sheet Buku_Kas; data lama tetap utuh (Dana Resiko = 0). Wajib redeploy Apps Script dengan Version “New version”.</li>
+          </ul></div>
+        </details>
+        <details class="version-item">
+          <summary><span class="version-marker">20.30</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.30</b><small>Menu baru Buku Kas (Saldo Awal, Penerimaan, Pengeluaran, Setor, Saldo Kas)</small></span><span class="version-tag">BUKU KAS</span></summary>
           <div class="version-body"><ul>
             <li>Menu utama baru “Buku Kas” dengan lima sub menu: Saldo Awal (Save, Edit, Hapus), Penerimaan Kas, Pengeluaran Kas (Credit), Setor Kas (Credit), dan Saldo Kas.</li>
             <li>Penerimaan Kas: banyak baris sekaligus (Kode Center, Nama Fo, Angsuran D, Pelunasan D, serta Simp. Wajib, Sukarela, Hari Raya, dan Pokok masing-masing Debit dan Credit); total penerimaan = Debit dikurangi Credit. Pengeluaran Kas dan Setor Kas: banyak baris dengan Nama Pengeluaran dan Nominal.</li>
