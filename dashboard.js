@@ -5225,8 +5225,8 @@ function disbRenderVerif() {
 
 function disbRenderReport() {
   const table = $('disb-list-report'), rows = disb.rows.report;
-  const heads = ['No', 'CenterID', 'MemberID', 'MemberName', 'ProductName', 'LoanNo', 'JkWaktu', 'TopUp', 'Pinjaman', 'Status', 'Jangka Waktu', 'Digunakan Sendiri', 'Terima Pencairan', 'Foto', 'Diverifikasi Oleh', 'Aksi'];
-  const num = [0, 6, 7, 8, 15], ctr = [9, 10, 11, 12, 13], cair = rows.filter(r => r.status === 'CAIR');
+  const heads = ['No', 'CenterID', 'MemberID', 'MemberName', 'ProductName', 'LoanNo', 'JkWaktu', 'TopUp', 'Pinjaman', 'Angsuran/Minggu', 'Status', 'Jangka Waktu', 'Digunakan Sendiri', 'Terima Pencairan', 'Siap Angsuran', 'Foto', 'Diverifikasi Oleh', 'Aksi'];
+  const num = [0, 6, 7, 8, 9, 17], ctr = [10, 11, 12, 13, 14, 15], cair = rows.filter(r => r.status === 'CAIR');
   const sumTop = cair.reduce((a, r) => a + (r.topUp || 0), 0), sumPin = cair.reduce((a, r) => a + (r.pinjaman || 0), 0);
   $('disb-cap-report').textContent = (rows.length ? fmt(rows.length) + ' data · Cair ' + fmt(cair.length) + ' · Gagal ' + fmt(rows.length - cair.length) + ' · total pencairan (Cair) Rp ' + fmt(sumPin) : 'Belum ada data terverifikasi')
     + ' · ' + analisaLabelDate($('disb-date-report').value);
@@ -5238,10 +5238,10 @@ function disbRenderReport() {
     ed.onclick = () => disbOpenDlg('edit', r, 'report');
     return h('tr', null, h('td', { class: 'num', text: String(i + 1) }), h('td', { text: disbVal(r.centerId) }), h('td', { text: disbVal(r.memberId) }), h('th', { scope: 'row', text: disbVal(r.memberName) }),
       h('td', { text: disbVal(r.productName) }), h('td', { text: disbVal(r.loanNo) }), h('td', { class: 'num', text: disbVal(r.jkWaktu) }),
-      h('td', { class: 'num', text: fmt(r.topUp || 0) }), h('td', { class: 'num kas-strong', text: fmt(r.pinjaman || 0) }),
+      h('td', { class: 'num', text: fmt(r.topUp || 0) }), h('td', { class: 'num kas-strong', text: fmt(r.pinjaman || 0) }), h('td', { class: 'num', text: r.angsuran == null ? '-' : fmt(r.angsuran) }),
       h('td', { class: 'ctr' }, h('span', { class: 'disb-chip ' + (r.status === 'CAIR' ? 'ok' : 'bad'), text: r.status === 'CAIR' ? 'Cair' : 'Gagal' })),
-      yn(r, r.q1), yn(r, r.q2), yn(r, r.q3), h('td', { class: 'ctr', text: String((r.fotos || []).length) }), h('td', { text: disbVal(r.oleh) }), h('td', { class: 'kas-act' }, ed));
-  })), h('tfoot', null, h('tr', null, h('th', { colspan: 7, text: 'TOTAL (Cair)' }), h('td', { class: 'num', text: fmt(sumTop) }), h('td', { class: 'num', text: fmt(sumPin) }), h('td', { colspan: 7 }))));
+      yn(r, r.q1), yn(r, r.q2), yn(r, r.q3), yn(r, r.q4), h('td', { class: 'ctr', text: String((r.fotos || []).length) }), h('td', { text: disbVal(r.oleh) }), h('td', { class: 'kas-act' }, ed));
+  })), h('tfoot', null, h('tr', null, h('th', { colspan: 7, text: 'TOTAL (Cair)' }), h('td', { class: 'num', text: fmt(sumTop) }), h('td', { class: 'num', text: fmt(sumPin) }), h('td', { colspan: 9 }))));
 }
 
 /* ----- Pop-up Cair / Gagal / Edit ----- */
@@ -5258,7 +5258,7 @@ const disbPhotoCount = () => { const d = disb.dlg; return d ? d.old.filter(f => 
 function disbSync() {
   const d = disb.dlg;
   if (!d) return;
-  const cair = d.status === 'CAIR', ready = !cair || !!(d.a.q1 && d.a.q2 && d.a.q3);
+  const cair = d.status === 'CAIR', ready = !cair || !!(d.a.q1 && d.a.q2 && d.a.q3 && d.a.q4);
   $('disb-qwrap').hidden = !cair;
   $('disb-photo-wrap').hidden = !(ready && d.mode !== 'gagal');           // foto diminta setelah ketiga jawaban terisi
   $('disb-ketwrap').hidden = cair && !ready;
@@ -5270,15 +5270,17 @@ function disbOpenDlg(mode, row, which) {
   const d = disb.dlg = {
     mode, which, row, saving: false, n: 0, loading: false, failed: new Set(), label: '',
     status: mode === 'gagal' || (mode === 'edit' && row.status === 'GAGAL') ? 'GAGAL' : 'CAIR',
-    a: { q1: row.q1 || '', q2: row.q2 || '', q3: row.q3 || '' }, add: [], old: (row.fotos || []).slice(), del: new Set()
+    a: { q1: row.q1 || '', q2: row.q2 || '', q3: row.q3 || '', q4: row.q4 || '' }, add: [], old: (row.fotos || []).slice(), del: new Set()
   };
   d.label = mode === 'gagal' ? 'Ya, Gagal' : mode === 'edit' ? 'Simpan Perubahan' : 'Selesai';
   const nm = row.memberName || '-', jk = row.jkWaktu === '' || row.jkWaktu == null ? '-' : String(row.jkWaktu), pin = 'Rp ' + fmt(row.pinjaman || 0);
+  const ang = row.angsuran == null ? 'Rp -' : 'Rp ' + fmt(row.angsuran);          // (Pinjaman x Rate / 100 + Pinjaman) / JkWaktu, dihitung server
   const B = t => h('b', { text: t });
   const Q = {
-    q1: ['Apa sudah di verifikasi ibu ', B(nm), ' jangka waktunya ', B(jk), '?'],
-    q2: ['Apa sudah di verifikasi ibu ', B(nm), ' benar di gunakan sendiri?'],
-    q3: ['Apa sudah di verifikasi ibu ', B(nm), ' benar menerima total pencairannya ', B(pin), '?']
+    q1: ['Apakah ibu ', B(nm), ' sudah di verifikasi dan benar memilih jangka waktu ', B(jk), ' minggu?'],
+    q2: ['Apakah ibu ', B(nm), ' sudah di verifikasi bahwa pinjamannya akan di gunakan oleh anggota sendiri?'],
+    q3: ['Apakah ibu ', B(nm), ' sudah di verifikasi bahwa telah meneriman pencairan sebesar ', B(pin), ' sebelum di kurangin simpanan 5%?'],
+    q4: ['Apakah ibu ', B(nm), ' sudah di verifikasi dan siap untuk angsuran setiap minggunya sebesar ', B(ang), '?']
   };
   const qBlock = (k, letter) => h('fieldset', { class: 'disb-q' },
     h('legend', { class: 'sr-only', text: 'Pertanyaan ' + letter }),
@@ -5295,7 +5297,7 @@ function disbOpenDlg(mode, row, which) {
     h('p', { class: 'dlg-sub', text: nm + ' · LoanNo ' + (row.loanNo || '-') + ' · ' + pin }),
     statusBlock,
     mode === 'gagal' ? h('p', { class: 'disb-confirm' }, 'Tandai pencairan ibu ', B(nm), ' sebagai GAGAL?') : null,
-    h('div', { id: 'disb-qwrap' }, qBlock('q1', 'a'), qBlock('q2', 'b'), qBlock('q3', 'c')),
+    h('div', { id: 'disb-qwrap' }, qBlock('q1', 'a'), qBlock('q2', 'b'), qBlock('q3', 'c'), qBlock('q4', 'd')),
     h('div', { id: 'disb-photo-wrap', class: 'disb-photos' },
       h('h3', { text: 'Foto bukti verifikasi (opsional)' }),
       h('p', { class: 'dlg-sub', text: 'Boleh lebih dari satu foto (maksimal ' + DISB_MAX_FOTO + '). Foto dikecilkan otomatis sebelum dikirim.' }),
@@ -5399,7 +5401,7 @@ async function disbSubmit(ev) {
   const d = disb.dlg;
   if (!d || d.saving) return;
   const err = $('disb-err'), save = $('disb-save'), cancel = $('disb-cancel'), cair = d.status === 'CAIR';
-  if (cair && !(d.a.q1 && d.a.q2 && d.a.q3)) { err.textContent = 'Jawab ketiga pertanyaan verifikasi terlebih dahulu.'; return; }
+  if (cair && !(d.a.q1 && d.a.q2 && d.a.q3 && d.a.q4)) { err.textContent = 'Jawab keempat pertanyaan verifikasi terlebih dahulu.'; return; }
   const ket = $('disb-ket').value.replace(/\s+/g, ' ').trim();
   if (ket.length > 200) { err.textContent = 'Keterangan maksimal 200 karakter.'; return; }
   d.saving = true; save.disabled = true; cancel.disabled = true; err.textContent = '';
@@ -5407,7 +5409,7 @@ async function disbSubmit(ev) {
   const stop = msg => { d.saving = false; cancel.disabled = false; save.textContent = d.label; err.textContent = msg; disbSync(); };
   const base = { token: disbToken(), cabang: disb.cabang || null }, key = d.row.key, tanggal = $('disb-date-' + d.which).value;
   step('Menyimpan…');
-  const r = await api('webDisbSave', Object.assign({}, base, { tanggal, key, status: d.status, q1: cair ? d.a.q1 : '', q2: cair ? d.a.q2 : '', q3: cair ? d.a.q3 : '', ket, edit: d.mode === 'edit' ? '1' : null }), { timeoutMs: 90000 });
+  const r = await api('webDisbSave', Object.assign({}, base, { tanggal, key, status: d.status, q1: cair ? d.a.q1 : '', q2: cair ? d.a.q2 : '', q3: cair ? d.a.q3 : '', q4: cair ? d.a.q4 : '', ket, edit: d.mode === 'edit' ? '1' : null }), { timeoutMs: 90000 });
   if (r.code === 'SESSION_REQUIRED') { d.saving = false; disb.dlg = null; $('disb-dlg').close(); return logout(r.error); }
   if (!r.ok) return stop(r.error || 'Gagal menyimpan.');
 
@@ -5445,24 +5447,25 @@ async function disbDownload() {
     const summary = 'Total ' + fmt(rows.length) + ' data · Cair ' + fmt(cair.length) + ' · Gagal ' + fmt(rows.length - cair.length) + ' · Total pencairan (Cair): Rp ' + fmt(sumPin);
 
     // Excel
-    const xHead = ['No', 'CenterID', 'MemberID', 'MemberName', 'FO', 'ProductName', 'LoanNo', 'JkWaktu', 'TopUp', 'Pinjaman', 'Status', 'Jangka Waktu', 'Digunakan Sendiri', 'Terima Pencairan', 'Keterangan', 'Jumlah Foto', 'Diverifikasi Oleh', 'Waktu Verifikasi'];
-    const xRows = rows.map((r, i) => [i + 1, r.centerId, r.memberId, r.memberName, r.fo, r.productName, r.loanNo, r.jkWaktu, r.topUp || 0, r.pinjaman || 0, st(r),
-      yn(r, r.q1), yn(r, r.q2), yn(r, r.q3), r.ket, (r.fotos || []).length, r.oleh, r.waktu]);
-    xRows.push(['', '', '', '', '', '', '', 'TOTAL (Cair)', sumTop, sumPin, '', '', '', '', '', '', '', '']);
+    const xHead = ['No', 'CenterID', 'MemberID', 'MemberName', 'FO', 'ProductName', 'LoanNo', 'JkWaktu', 'TopUp', 'Pinjaman', 'Angsuran/Minggu', 'Status', 'Jangka Waktu', 'Digunakan Sendiri', 'Terima Pencairan', 'Siap Angsuran', 'Keterangan', 'Jumlah Foto', 'Diverifikasi Oleh', 'Waktu Verifikasi'];
+    const xRows = rows.map((r, i) => [i + 1, r.centerId, r.memberId, r.memberName, r.fo, r.productName, r.loanNo, r.jkWaktu, r.topUp || 0, r.pinjaman || 0, r.angsuran == null ? '' : r.angsuran, st(r),
+      yn(r, r.q1), yn(r, r.q2), yn(r, r.q3), yn(r, r.q4), r.ket, (r.fotos || []).length, r.oleh, r.waktu]);
+    xRows.push(['', '', '', '', '', '', '', 'TOTAL (Cair)', sumTop, sumPin, '', '', '', '', '', '', '', '', '', '']);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, analisaExportSheet('REPORT VERIFIKASI DISBURSEMENT', sub, xHead, xRows, [6, 12, 14, 28, 14, 22, 18, 10, 15, 15, 9, 12, 16, 16, 30, 11, 22, 19], [8, 9]), 'Report Disbursement');
+    XLSX.utils.book_append_sheet(wb, analisaExportSheet('REPORT VERIFIKASI DISBURSEMENT', sub, xHead, xRows, [6, 12, 14, 28, 14, 22, 18, 10, 15, 15, 17, 9, 12, 16, 16, 14, 30, 11, 22, 19], [8, 9, 10]), 'Report Disbursement');
     const xlsx = new Uint8Array(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
 
     // PDF (lanskap)
     const stamp = new Date(), z = pad;
     const pdf = await SuratWO.buildTable({
       title: 'REPORT VERIFIKASI DISBURSEMENT', lines: [sub, summary],
-      head: ['No', 'CenterID', 'MemberID', 'MemberName', 'ProductName', 'LoanNo', 'Jk Waktu', 'TopUp', 'Pinjaman', 'Status', 'Jangka Waktu', 'Digunakan Sendiri', 'Terima Pencairan', 'Foto', 'Keterangan', 'Diverifikasi Oleh'],
-      widths: [20, 42, 48, 88, 74, 54, 32, 46, 54, 34, 38, 48, 46, 28, 64, 58],
-      align: ['c', 'l', 'l', 'l', 'l', 'l', 'c', 'r', 'r', 'c', 'c', 'c', 'c', 'c', 'l', 'l'],
-      rows: rows.map((r, i) => [i + 1, r.centerId, r.memberId, r.memberName, r.productName, r.loanNo, r.jkWaktu, fmt(r.topUp || 0), fmt(r.pinjaman || 0), st(r),
-        yn(r, r.q1), yn(r, r.q2), yn(r, r.q3), (r.fotos || []).length, r.ket, r.oleh]),
-      foot: ['', '', '', 'TOTAL (Cair)', '', '', '', fmt(sumTop), fmt(sumPin), '', '', '', '', '', '', ''],
+      head: ['No', 'CenterID', 'MemberID', 'MemberName', 'ProductName', 'LoanNo', 'Jk Waktu', 'TopUp', 'Pinjaman', 'Angsuran Mingguan', 'Status', 'Jangka Waktu', 'Digunakan Sendiri', 'Terima Pencairan', 'Siap Angsuran', 'Foto', 'Keterangan', 'Diverifikasi Oleh'],
+      widths: [18, 38, 44, 78, 66, 50, 28, 42, 48, 46, 30, 34, 44, 42, 42, 24, 48, 50],
+      align: ['c', 'l', 'l', 'l', 'l', 'l', 'c', 'r', 'r', 'r', 'c', 'c', 'c', 'c', 'c', 'c', 'l', 'l'],
+      size: 7,
+      rows: rows.map((r, i) => [i + 1, r.centerId, r.memberId, r.memberName, r.productName, r.loanNo, r.jkWaktu, fmt(r.topUp || 0), fmt(r.pinjaman || 0), r.angsuran == null ? '-' : fmt(r.angsuran), st(r),
+        yn(r, r.q1), yn(r, r.q2), yn(r, r.q3), yn(r, r.q4), (r.fotos || []).length, r.ket, r.oleh]),
+      foot: ['', '', '', 'TOTAL (Cair)', '', '', '', fmt(sumTop), fmt(sumPin), '', '', '', '', '', '', '', '', ''],
       footer: 'Dicetak ' + z(stamp.getDate()) + '-' + z(stamp.getMonth() + 1) + '-' + stamp.getFullYear() + ' ' + z(stamp.getHours()) + ':' + z(stamp.getMinutes())
         + (state.user && state.user.nama ? ' oleh ' + state.user.nama : '')
     });
