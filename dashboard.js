@@ -277,7 +277,7 @@ function startProgress(label, expectWait, alive) {
    --------------------------------------------------------------------- */
 const state = {
   user: null, sessionToken: '', loadSeq: 0, loading: false, lastCheck: 0, dataVersion: '',
-  imageDownloadLevels: [], imageDownloadConfigLoaded: false, imageDownloadDirty: false, settingPage: 'global', woPage: 'ewo', kasPage: 'awal', navOpen: '',
+  imageDownloadLevels: [], imageDownloadConfigLoaded: false, imageDownloadDirty: false, settingPage: 'global', woPage: 'ewo', kasPage: 'awal', disbPage: 'verif', navOpen: '',
   data: null, byCat: {}, branches: new Map(), groups: {}, clientIdCounts: new Map(),
   cat: 'a', q: '', branch: '', staf: '', sort: { label: '', dir: 1 }, page: 0, size: 50, view: [],
   sumBy: 'branch', sumSort: { key: 'n', dir: -1 }, sumQ: '', wjDirty: false, pola: '', polaDirty: false, polaLoading: false,
@@ -306,7 +306,7 @@ function showView(name, msg) {
 function showErr(msg) { $('err').hidden = !msg; $('err').textContent = msg || ''; }
 
 const canSetting = u => !!u && (u.tingkat === 'ADMINISTRATOR' || u.tingkat === 'USER 0');   // menu Setting
-const TABS = ['dashboard', 'kas', 'wo', 'set', 'up', 'versions'];      // 'wo' = Write-Off (dropdown: Eksekusi, Approve, Report); Manajemen kini sub menu Setting
+const TABS = ['dashboard', 'kas', 'disb', 'wo', 'set', 'up', 'versions'];      // 'wo' = Write-Off (dropdown: Eksekusi, Approve, Report); 'disb' = Disburment (Verifikasi, Report); Manajemen kini sub menu Setting
 const WO_PAGES = ['ewo', 'awo', 'rwo'];                        // urutan sub menu Write-Off
 // Versi data bersama: setiap balasan halaman Dashboard membawa dataVersion yang sama untuk semua halaman.
 // Bila berubah (unggahan baru, Segarkan data, dsb.), data halaman lain di memori dianggap usang bersamaan
@@ -374,6 +374,7 @@ function selectTab(which, focus) {
   if (which === 'set') { loadPola(); setSettingPage(state.settingPage || 'global'); }
   if (which === 'wo') selectWoPage(state.woPage || 'ewo');
   if (which === 'kas') selectKasPage(state.kasPage || 'awal');
+  if (which === 'disb') selectDisbPage(state.disbPage || 'verif');
   state.navOpen = !navMobile() && NAV_GROUPS.indexOf(which) > -1 ? which : '';   // desktop: sub menu halaman aktif terbuka; HP: kotak ditutup
   navPaint();
   if (focus) $('t-' + which).focus();
@@ -382,7 +383,7 @@ function selectTab(which, focus) {
 /* ---------- Sub menu di sidebar (accordion): Dashboard, Write-Off, Setting ----------
    Desktop: sub menu terbuka ke bawah tepat di bawah menu induknya (satu grup terbuka, yaitu grup halaman yang sedang dipakai).
    HP: sub menu muncul sebagai kotak di atas bilah navigasi bawah (dipindah keluar dari <nav> supaya tidak terpotong). */
-const NAV_GROUPS = ['dashboard', 'kas', 'wo', 'set'];
+const NAV_GROUPS = ['dashboard', 'kas', 'disb', 'wo', 'set'];
 const navMobile = () => window.matchMedia('(max-width:760px)').matches;
 const navSubItems = k => [...document.querySelectorAll('#sub-' + k + ' .tab-sub-item')].filter(b => !b.hidden);
 function menuFirstWo() { return WO_PAGES.find(k => menuOn('wo.' + k)) || 'ewo'; }
@@ -441,6 +442,7 @@ function bindNavGroups() {
       if (b.dataset.dashpage) openDashPage(b.dataset.dashpage);
       else if (b.dataset.wopage) openWoPage(b.dataset.wopage);
       else if (b.dataset.kaspage) openKasPage(b.dataset.kaspage);
+      else if (b.dataset.disbpage) openDisbPage(b.dataset.disbpage);
       else if (b.dataset.setpage) openSetPage(b.dataset.setpage);
     });
     m.addEventListener('keydown', e => {
@@ -586,7 +588,7 @@ function logout(msg, forceRefresh) {
   stopAutoSync();
   initialPasswordChangeTicket = '';
   state.loadSeq++; state.loading = false; state.user = null; state.dataVersion = ''; state.sessionToken = ''; state.data = null; state.byCat = {}; state.groups = {}; state.clientIdCounts = new Map(); state.wjDirty = false; state.pola = ''; state.polaDirty = false;
-  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset();
+  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset(); state.disbPage = 'verif'; disbReset();
   session.clear();
   const cacheClear = cache.clear();
   state.wilayah = null; state.wilayahDraft = []; state.wilayahDrafts = Object.create(null); state.wilayahSelected = ''; setNote('wjmsg', '');
@@ -697,7 +699,7 @@ function enterApp(user) {
   state.menuAccess = menuCached(user.nik); state.menuAt = 0; state.menuLoading = false;   // sidebar langsung benar; disegarkan dari server di bawah
   state.dataVersion = '';
   state.sessionToken = (session.get() || {}).token || '';
-  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset();
+  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset(); state.disbPage = 'verif'; disbReset();
   paintUser(user);
   state.cat = 'a'; state.q = ''; state.branch = ''; state.staf = ''; state.page = 0; state.sort = { label: '', dir: 1 };
   resetUpload(); setNote('setmsg', ''); setNote('wjmsg', ''); setNote('rb-setting-msg', ''); setNote('pola-msg', ''); state.wjDirty = false; state.pola = ''; state.polaDirty = false;
@@ -5111,6 +5113,368 @@ async function kasExportSaldo() {
 }
 
 /* ---------------------------------------------------------------------
+   Disburment: Verifikasi Disbursement dan Report.
+   Data pencairan dibaca server dari sheet "Disbursement" (dibatasi cabang akun; filter DisburseDate, bawaan hari ini). Hasil verifikasi disimpan di sheet
+   "Verifikasi_Disbursement"; foto bukti (opsional) di Google Drive. Kontainer p-disb-* ada di index.html (di dalam p-disb); pop-up: #disb-dlg.
+   --------------------------------------------------------------------- */
+const DISB_PAGES = ['verif', 'report'];
+const DISB_TITLE = { verif: 'Verifikasi Disbursement', report: 'Report Disbursement' };
+const DISB_LEAD = {
+  verif: 'Konfirmasi pencairan pada tanggal terpilih: klik Cair lalu isi verifikasi, atau Gagal bila pencairan tidak jadi.',
+  report: 'Data pencairan yang sudah diverifikasi (Cair dan Gagal). Klik Edit untuk mengubah verifikasi atau foto bukti.'
+};
+const DISB_MAX_FOTO = 10;
+const disb = { built: {}, rows: { verif: [], report: [] }, info: { verif: null, report: null }, seq: { verif: 0, report: 0 }, cabang: '', admin: false, cabangList: [], dlg: null, thumbs: new Map(), bound: false };
+const disbToken = () => (session.get() || {}).token;
+const disbYN = v => v === 'Y' ? 'Yes' : v === 'N' ? 'No' : '-';
+
+function disbReset() {
+  DISB_PAGES.forEach(k => { const e = $('p-disb-' + k); if (e) e.replaceChildren(); });
+  disb.built = {}; disb.rows = { verif: [], report: [] }; disb.info = { verif: null, report: null }; disb.seq = { verif: 0, report: 0 };
+  disb.cabang = ''; disb.admin = false; disb.cabangList = []; disb.dlg = null; disb.thumbs.clear();
+  const dlg = $('disb-dlg'); if (dlg && dlg.open) dlg.close();
+}
+function menuFirstDisb() { return DISB_PAGES.find(k => menuOn('disb.' + k)) || 'verif'; }
+function selectDisbPage(which) {
+  if (DISB_PAGES.indexOf(which) < 0) which = 'verif';
+  if (state.user && !menuOn('disb.' + which)) which = menuFirstDisb();
+  state.disbPage = which;
+  DISB_PAGES.forEach(k => { $('p-disb-' + k).hidden = k !== which; });
+  document.querySelectorAll('[data-disbpage]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.disbpage === which)));
+  if (!disb.built[which]) { disbBuild(which); disb.built[which] = true; }
+  disbLoad(which);
+}
+function openDisbPage(which) { state.disbPage = which; selectTab('disb'); }
+
+function disbHead(which) {
+  const kids = [h('div', null,
+    h('div', { class: 'eyebrow' }, h('span', { class: 'eyebrow-dot' }), ' DISBURMENT'),
+    h('h1', { class: 'ph', text: DISB_TITLE[which] }), h('p', { class: 'lead', text: DISB_LEAD[which] }))];
+  if (which === 'report') {
+    const b = h('button', { type: 'button', class: 'btn fit', id: 'disb-export', disabled: true }, h('span', { class: 'btn-icon', 'aria-hidden': 'true', text: '↓' }), h('span', { class: 'btn-label', text: 'Unduh Excel & PDF (ZIP)' }));
+    b.onclick = disbDownload;
+    kids.push(h('div', { class: 'dact' }, b));
+  }
+  return h('div', { class: 'dhead page-heading' }, kids);
+}
+// Akun biasa hanya melihat cabangnya sendiri (terkunci); ADMINISTRATOR memilih cabang. Pembatasan sebenarnya dijalankan server.
+function disbFillCab(sel) {
+  if (!disb.cabang) return;
+  sel.replaceChildren(...(disb.admin && disb.cabangList.length ? disb.cabangList : [disb.cabang]).map(c => h('option', { value: c, text: c })));
+  sel.value = disb.cabang; sel.disabled = !disb.admin;
+}
+function disbSyncCabang(r) {
+  disb.cabang = r.cabang || disb.cabang; disb.admin = !!r.admin; disb.cabangList = r.cabangList || [];
+  document.querySelectorAll('.disb-cab').forEach(disbFillCab);
+}
+function disbFilter(which) {
+  const cab = h('select', { id: 'disb-cab-' + which, class: 'disb-cab', disabled: true }, h('option', { text: 'Memuat…' }));
+  cab.onchange = () => { disb.cabang = cab.value; disbLoad(which); };
+  const inp = h('input', { type: 'date', id: 'disb-date-' + which, value: kasToday() });
+  inp.onchange = () => disbLoad(which);
+  disbFillCab(cab);
+  return h('section', { class: 'an-filter-panel kas-filter' }, h('label', null, 'Cabang', cab), h('label', null, 'Tanggal Pencairan', inp));
+}
+function disbBuild(which) {
+  const root = $('p-disb-' + which), msg = h('p', { id: 'disb-msg-' + which, class: 'note', role: 'status' });
+  const wrap = h('div', { class: 'tw an-table-wrap y2-wrap' }, h('table', { id: 'disb-list-' + which, class: 'an-table kas-table disb-table' }));
+  root.append(disbHead(which), disbFilter(which),
+    h('section', { class: 'an-panel' }, h('div', { class: 'an-panel-head' }, h('div', null,
+      h('h2', { text: which === 'verif' ? 'Daftar Pencairan' : 'Data Terverifikasi' }), h('p', { id: 'disb-cap-' + which, text: 'Memuat…' }))), wrap), msg);
+}
+
+async function disbLoad(which) {
+  const table = $('disb-list-' + which), dateEl = $('disb-date-' + which);
+  if (!table || !dateEl || !dateEl.value) return;
+  const seq = ++disb.seq[which];
+  setNote('disb-msg-' + which, '');
+  $('disb-cap-' + which).textContent = 'Memuat…';
+  if (which === 'report') $('disb-export').disabled = true;
+  try {
+    const r = await api(which === 'verif' ? 'webDisbList' : 'webDisbReport', { token: disbToken(), cabang: disb.cabang || null, tanggal: dateEl.value }, { retry: true });
+    if (seq !== disb.seq[which]) return;                                   // ada permintaan yang lebih baru
+    if (r.code === 'SESSION_REQUIRED') return logout(r.error);
+    if (!r.ok) { $('disb-cap-' + which).textContent = '-'; table.replaceChildren(); return setNote('disb-msg-' + which, r.error || 'Gagal memuat data.', 'bad'); }
+    disbSyncCabang(r);
+    disb.rows[which] = r.rows || [];
+    disb.info[which] = { tanggal: r.tanggal || dateEl.value, cabang: r.cabang || disb.cabang, total: r.total || 0, verified: r.verified || 0 };
+    if (which === 'verif') disbRenderVerif(); else disbRenderReport();
+  } catch (err) {
+    if (seq === disb.seq[which]) setNote('disb-msg-' + which, err && err.message ? err.message : 'Jaringan tidak dapat dihubungi.', 'bad');
+  }
+}
+
+const disbTh = (arr, num, ctr) => h('thead', null, h('tr', null, arr.map((t, i) => h('th', { class: num.indexOf(i) > -1 ? 'num' : (ctr || []).indexOf(i) > -1 ? 'ctr' : '', text: t }))));
+const disbEmpty = (table, heads, num, text, ctr) => table.replaceChildren(disbTh(heads, num, ctr), h('tbody', null, h('tr', null, h('td', { colspan: heads.length, class: 'an-empty-cell', text }))));
+const disbVal = v => v === '' || v == null ? '-' : String(v);
+
+function disbRenderVerif() {
+  const table = $('disb-list-verif'), rows = disb.rows.verif, info = disb.info.verif || {};
+  const heads = ['CenterID', 'MemberID', 'MemberName', 'ProductName', 'LoanNo', 'JkWaktu', 'TopUp', 'Pinjaman', 'Aksi'], num = [5, 6, 7, 8];
+  $('disb-cap-verif').textContent = (info.total ? fmt(rows.length) + ' belum diverifikasi' + (info.verified ? ' · ' + fmt(info.verified) + ' sudah diverifikasi (lihat Report)' : '') : 'Tidak ada data')
+    + ' · ' + analisaLabelDate($('disb-date-verif').value);
+  if (!rows.length) return disbEmpty(table, heads, num, info.total ? 'Semua pencairan pada tanggal ini sudah diverifikasi. Lihat menu Report.' : 'Tidak ada data pencairan untuk cabang ini pada tanggal tersebut.');
+  table.replaceChildren(disbTh(heads, num), h('tbody', null, rows.map(r => {
+    const cair = h('button', { type: 'button', class: 'btn sm', text: 'Cair' }), gagal = h('button', { type: 'button', class: 'btn ghost sm kas-danger', text: 'Gagal' });
+    cair.onclick = () => disbOpenDlg('cair', r, 'verif'); gagal.onclick = () => disbOpenDlg('gagal', r, 'verif');
+    return h('tr', null, h('td', { text: disbVal(r.centerId) }), h('td', { text: disbVal(r.memberId) }), h('th', { scope: 'row', text: disbVal(r.memberName) }),
+      h('td', { text: disbVal(r.productName) }), h('td', { text: disbVal(r.loanNo) }), h('td', { class: 'num', text: disbVal(r.jkWaktu) }),
+      h('td', { class: 'num', text: fmt(r.topUp || 0) }), h('td', { class: 'num kas-strong', text: fmt(r.pinjaman || 0) }), h('td', { class: 'kas-act' }, cair, gagal));
+  })));
+}
+
+function disbRenderReport() {
+  const table = $('disb-list-report'), rows = disb.rows.report;
+  const heads = ['No', 'CenterID', 'MemberID', 'MemberName', 'ProductName', 'LoanNo', 'JkWaktu', 'TopUp', 'Pinjaman', 'Status', 'Jangka Waktu', 'Digunakan Sendiri', 'Terima Pencairan', 'Foto', 'Diverifikasi Oleh', 'Aksi'];
+  const num = [0, 6, 7, 8, 15], ctr = [9, 10, 11, 12, 13], cair = rows.filter(r => r.status === 'CAIR');
+  const sumTop = cair.reduce((a, r) => a + (r.topUp || 0), 0), sumPin = cair.reduce((a, r) => a + (r.pinjaman || 0), 0);
+  $('disb-cap-report').textContent = (rows.length ? fmt(rows.length) + ' data · Cair ' + fmt(cair.length) + ' · Gagal ' + fmt(rows.length - cair.length) + ' · total pencairan (Cair) Rp ' + fmt(sumPin) : 'Belum ada data terverifikasi')
+    + ' · ' + analisaLabelDate($('disb-date-report').value);
+  $('disb-export').disabled = !rows.length;
+  if (!rows.length) return disbEmpty(table, heads, num, 'Belum ada pencairan yang diverifikasi pada tanggal ini.', ctr);
+  const yn = (r, v) => h('td', { class: 'ctr' + (r.status === 'CAIR' && v === 'N' ? ' disb-no' : ''), text: r.status === 'CAIR' ? disbYN(v) : '-' });
+  table.replaceChildren(disbTh(heads, num, ctr), h('tbody', null, rows.map((r, i) => {
+    const ed = h('button', { type: 'button', class: 'btn ghost sm', text: 'Edit' });
+    ed.onclick = () => disbOpenDlg('edit', r, 'report');
+    return h('tr', null, h('td', { class: 'num', text: String(i + 1) }), h('td', { text: disbVal(r.centerId) }), h('td', { text: disbVal(r.memberId) }), h('th', { scope: 'row', text: disbVal(r.memberName) }),
+      h('td', { text: disbVal(r.productName) }), h('td', { text: disbVal(r.loanNo) }), h('td', { class: 'num', text: disbVal(r.jkWaktu) }),
+      h('td', { class: 'num', text: fmt(r.topUp || 0) }), h('td', { class: 'num kas-strong', text: fmt(r.pinjaman || 0) }),
+      h('td', { class: 'ctr' }, h('span', { class: 'disb-chip ' + (r.status === 'CAIR' ? 'ok' : 'bad'), text: r.status === 'CAIR' ? 'Cair' : 'Gagal' })),
+      yn(r, r.q1), yn(r, r.q2), yn(r, r.q3), h('td', { class: 'ctr', text: String((r.fotos || []).length) }), h('td', { text: disbVal(r.oleh) }), h('td', { class: 'kas-act' }, ed));
+  })), h('tfoot', null, h('tr', null, h('th', { colspan: 7, text: 'TOTAL (Cair)' }), h('td', { class: 'num', text: fmt(sumTop) }), h('td', { class: 'num', text: fmt(sumPin) }), h('td', { colspan: 7 }))));
+}
+
+/* ----- Pop-up Cair / Gagal / Edit ----- */
+function disbBindOnce() {
+  if (disb.bound) return;
+  disb.bound = true;
+  const dlg = $('disb-dlg');
+  dlg.addEventListener('cancel', e => { if (disb.dlg && disb.dlg.saving) e.preventDefault(); });        // jangan tutup saat menyimpan
+  dlg.addEventListener('close', () => { if (disb.dlg && !disb.dlg.saving) disb.dlg = null; disb.thumbs.clear(); });
+  $('disb-form').addEventListener('submit', disbSubmit);
+}
+const disbPhotoCount = () => { const d = disb.dlg; return d ? d.old.filter(f => !d.del.has(f)).length + d.add.length : 0; };
+
+function disbSync() {
+  const d = disb.dlg;
+  if (!d) return;
+  const cair = d.status === 'CAIR', ready = !cair || !!(d.a.q1 && d.a.q2 && d.a.q3);
+  $('disb-qwrap').hidden = !cair;
+  $('disb-photo-wrap').hidden = !(ready && d.mode !== 'gagal');           // foto diminta setelah ketiga jawaban terisi
+  $('disb-ketwrap').hidden = cair && !ready;
+  $('disb-save').disabled = !ready || d.saving;
+}
+
+function disbOpenDlg(mode, row, which) {
+  disbBindOnce();
+  const d = disb.dlg = {
+    mode, which, row, saving: false, n: 0, loading: false, failed: new Set(), label: '',
+    status: mode === 'gagal' || (mode === 'edit' && row.status === 'GAGAL') ? 'GAGAL' : 'CAIR',
+    a: { q1: row.q1 || '', q2: row.q2 || '', q3: row.q3 || '' }, add: [], old: (row.fotos || []).slice(), del: new Set()
+  };
+  d.label = mode === 'gagal' ? 'Ya, Gagal' : mode === 'edit' ? 'Simpan Perubahan' : 'Selesai';
+  const nm = row.memberName || '-', jk = row.jkWaktu === '' || row.jkWaktu == null ? '-' : String(row.jkWaktu), pin = 'Rp ' + fmt(row.pinjaman || 0);
+  const B = t => h('b', { text: t });
+  const Q = {
+    q1: ['Apa sudah di verifikasi ibu ', B(nm), ' jangka waktunya ', B(jk), '?'],
+    q2: ['Apa sudah di verifikasi ibu ', B(nm), ' benar di gunakan sendiri?'],
+    q3: ['Apa sudah di verifikasi ibu ', B(nm), ' benar menerima total pencairannya ', B(pin), '?']
+  };
+  const qBlock = (k, letter) => h('fieldset', { class: 'disb-q' },
+    h('legend', { class: 'sr-only', text: 'Pertanyaan ' + letter }),
+    h('p', { class: 'disb-qt' }, h('span', { class: 'disb-ql', text: letter + '.' }), h('span', null, ...Q[k])),
+    h('div', { class: 'disb-opts' }, [['Y', 'Yes'], ['N', 'No']].map(([v, l]) =>
+      h('label', { class: 'chk disb-opt' }, h('input', { type: 'checkbox', 'data-q': k, value: v, checked: d.a[k] === v }), h('span', null, h('b', { text: l }))))));
+  const statusBlock = mode === 'edit' ? h('div', { class: 'disb-status' }, h('span', { class: 'disb-lab', text: 'Status' }),
+    [['CAIR', 'Cair'], ['GAGAL', 'Gagal']].map(([v, l]) => h('label', { class: 'chk disb-opt' }, h('input', { type: 'radio', name: 'disb-status', value: v, checked: d.status === v }), h('span', null, h('b', { text: l }))))) : null;
+  const file = h('input', { type: 'file', id: 'disb-file', accept: 'image/*', multiple: true, class: 'sr-only' });
+  file.addEventListener('change', async () => { const fs = [...file.files]; file.value = ''; await disbAddFiles(fs); });
+  const form = $('disb-form');
+  put(form,
+    h('h2', { id: 'disb-title', text: mode === 'gagal' ? 'Pencairan Gagal' : mode === 'edit' ? 'Edit Verifikasi' : 'Verifikasi Pencairan' }),
+    h('p', { class: 'dlg-sub', text: nm + ' · LoanNo ' + (row.loanNo || '-') + ' · ' + pin }),
+    statusBlock,
+    mode === 'gagal' ? h('p', { class: 'disb-confirm' }, 'Tandai pencairan ibu ', B(nm), ' sebagai GAGAL?') : null,
+    h('div', { id: 'disb-qwrap' }, qBlock('q1', 'a'), qBlock('q2', 'b'), qBlock('q3', 'c')),
+    h('div', { id: 'disb-photo-wrap', class: 'disb-photos' },
+      h('h3', { text: 'Foto bukti verifikasi (opsional)' }),
+      h('p', { class: 'dlg-sub', text: 'Boleh lebih dari satu foto (maksimal ' + DISB_MAX_FOTO + '). Foto dikecilkan otomatis sebelum dikirim.' }),
+      h('div', { id: 'disb-thumbs', class: 'disb-thumbs' }),
+      h('label', { class: 'btn ghost sm disb-pick', id: 'disb-pick' }, '+ Tambah foto', file)),
+    h('div', { id: 'disb-ketwrap', class: 'disb-ket' }, h('label', { for: 'disb-ket', text: 'Keterangan (opsional)' }),
+      h('input', { id: 'disb-ket', class: 'kas-in', type: 'text', maxlength: '200', autocomplete: 'off', value: row.ket || '' })),
+    h('p', { class: 'wm-err', id: 'disb-err', role: 'alert' }),
+    h('div', { class: 'dlg-act' },
+      h('button', { class: 'btn ghost', type: 'button', id: 'disb-cancel', onclick: () => $('disb-dlg').close(), text: 'Batal' }),
+      h('button', { class: 'btn fit', type: 'submit', id: 'disb-save', text: d.label })));
+  form.onchange = e => {
+    const t = e.target, cur = disb.dlg;
+    if (!cur) return;
+    if (t.matches('input[data-q]')) {
+      const k = t.dataset.q;
+      if (t.checked) { cur.a[k] = t.value; form.querySelectorAll('input[data-q="' + k + '"]').forEach(o => { if (o !== t) o.checked = false; }); } else cur.a[k] = '';
+    } else if (t.name === 'disb-status') cur.status = t.value;
+    else return;
+    $('disb-err').textContent = ''; disbSync();
+  };
+  disbPaintThumbs(); disbSync();
+  $('disb-dlg').showModal();
+}
+
+function disbPaintThumbs() {
+  const d = disb.dlg, box = $('disb-thumbs');
+  if (!d || !box) return;
+  const figs = [];
+  d.old.forEach(fid => {
+    const gone = d.del.has(fid), img = h('img', { alt: 'Foto tersimpan', 'data-fid': fid });
+    const cached = disb.thumbs.get(fid); if (cached) img.src = cached;
+    const b = h('button', { type: 'button', class: 'disb-x', 'aria-label': gone ? 'Batalkan hapus foto' : 'Hapus foto', text: gone ? '↺' : '×' });
+    b.onclick = () => { if (gone) d.del.delete(fid); else d.del.add(fid); disbPaintThumbs(); };
+    figs.push(h('figure', { class: 'disb-thumb' + (gone ? ' gone' : '') }, img, b));
+  });
+  d.add.forEach(p => {
+    const b = h('button', { type: 'button', class: 'disb-x', 'aria-label': 'Hapus foto', text: '×' });
+    b.onclick = () => { d.add = d.add.filter(x => x !== p); disbPaintThumbs(); };
+    figs.push(h('figure', { class: 'disb-thumb' }, h('img', { alt: 'Foto baru', src: p.url }), b));
+  });
+  put(box, figs);
+  $('disb-pick').hidden = disbPhotoCount() >= DISB_MAX_FOTO;
+  disbLoadThumbs();
+}
+// Foto tersimpan dimuat lewat server (berkas Drive bersifat pribadi), satu per satu
+async function disbLoadThumbs() {
+  const d = disb.dlg;
+  if (!d || d.loading) return;
+  d.loading = true;
+  try {
+    for (const fid of d.old) {
+      if (disb.dlg !== d) return;
+      if (disb.thumbs.has(fid) || d.failed.has(fid)) continue;
+      const r = await api('webDisbFoto', { token: disbToken(), cabang: disb.cabang || null, op: 'get', key: d.row.key, fid }, { timeoutMs: 60000 });
+      if (disb.dlg !== d) return;
+      if (r && r.ok && r.data) disb.thumbs.set(fid, r.data); else d.failed.add(fid);
+      document.querySelectorAll('#disb-thumbs img[data-fid]').forEach(img => {
+        const src = disb.thumbs.get(img.dataset.fid);
+        if (src && img.getAttribute('src') !== src) img.src = src;
+        if (d.failed.has(img.dataset.fid)) img.alt = 'Foto tidak dapat dimuat';
+      });
+    }
+  } finally { d.loading = false; }
+}
+
+// Perkecil foto di browser (sisi terpanjang 1280 px, JPEG) supaya kiriman kecil dan cepat
+async function disbCompress(file) {
+  const MAX = 1280;
+  const src = window.createImageBitmap ? await createImageBitmap(file) : await new Promise((ok, no) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); ok(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error('gambar tidak terbaca')); };
+    im.src = u;
+  });
+  const w0 = src.width, h0 = src.height, k = Math.min(1, MAX / Math.max(w0, h0));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+  if (src.close) src.close();
+  let q = 0.72, url = c.toDataURL('image/jpeg', q);
+  while (url.length > 700000 && q > 0.4) { q -= 0.12; url = c.toDataURL('image/jpeg', q); }
+  return url;
+}
+async function disbAddFiles(files) {
+  const d = disb.dlg, err = $('disb-err');
+  if (!d) return;
+  err.textContent = '';
+  for (const f of files) {
+    if (disb.dlg !== d) return;
+    if (!/^image\//i.test(f.type)) { err.textContent = 'Hanya file gambar yang dapat diunggah.'; continue; }
+    if (disbPhotoCount() >= DISB_MAX_FOTO) { err.textContent = 'Maksimal ' + DISB_MAX_FOTO + ' foto per data.'; break; }
+    try { d.add.push({ id: ++d.n, url: await disbCompress(f) }); } catch (e) { err.textContent = 'Foto "' + f.name + '" tidak dapat dibaca.'; }
+    disbPaintThumbs();
+  }
+}
+
+async function disbSubmit(ev) {
+  ev.preventDefault();
+  const d = disb.dlg;
+  if (!d || d.saving) return;
+  const err = $('disb-err'), save = $('disb-save'), cancel = $('disb-cancel'), cair = d.status === 'CAIR';
+  if (cair && !(d.a.q1 && d.a.q2 && d.a.q3)) { err.textContent = 'Jawab ketiga pertanyaan verifikasi terlebih dahulu.'; return; }
+  const ket = $('disb-ket').value.replace(/\s+/g, ' ').trim();
+  if (ket.length > 200) { err.textContent = 'Keterangan maksimal 200 karakter.'; return; }
+  d.saving = true; save.disabled = true; cancel.disabled = true; err.textContent = '';
+  const step = t => { save.textContent = t; };
+  const stop = msg => { d.saving = false; cancel.disabled = false; save.textContent = d.label; err.textContent = msg; disbSync(); };
+  const base = { token: disbToken(), cabang: disb.cabang || null }, key = d.row.key, tanggal = $('disb-date-' + d.which).value;
+  step('Menyimpan…');
+  const r = await api('webDisbSave', Object.assign({}, base, { tanggal, key, status: d.status, q1: cair ? d.a.q1 : '', q2: cair ? d.a.q2 : '', q3: cair ? d.a.q3 : '', ket, edit: d.mode === 'edit' ? '1' : null }), { timeoutMs: 90000 });
+  if (r.code === 'SESSION_REQUIRED') { d.saving = false; disb.dlg = null; $('disb-dlg').close(); return logout(r.error); }
+  if (!r.ok) return stop(r.error || 'Gagal menyimpan.');
+
+  // Data sudah tersimpan. Foto menyusul satu per satu; yang gagal tidak membatalkan verifikasi (bisa diulang lewat Edit).
+  let failed = 0, expired = '';
+  const photo = async (data, label) => {
+    if (expired) return;
+    step(label);
+    const rr = await api('webDisbFoto', Object.assign({}, base, data, { key }), { timeoutMs: 120000 });
+    if (rr.code === 'SESSION_REQUIRED') expired = rr.error || 'Sesi berakhir.'; else if (!rr.ok) failed++;
+  };
+  for (const fid of d.del) await photo({ op: 'del', fid }, 'Menghapus foto…');
+  let n = 0;
+  for (const p of d.add) { n++; await photo({ op: 'add', data: p.url.slice(p.url.indexOf(',') + 1) }, 'Mengunggah foto ' + n + ' dari ' + d.add.length + '…'); }
+  d.saving = false; disb.dlg = null;
+  $('disb-dlg').close();
+  if (expired) return logout(expired);
+  toast(failed ? 'Verifikasi tersimpan, tetapi ' + failed + ' foto gagal diproses. Buka Edit di Report untuk mencoba lagi.'
+    : d.mode === 'edit' ? 'Perubahan tersimpan.' : cair ? 'Verifikasi pencairan selesai.' : 'Pencairan ditandai gagal.');
+  disbLoad(d.which);
+}
+
+/* ----- Unduh Report: satu ZIP berisi Excel dan PDF ----- */
+async function disbDownload() {
+  const rows = disb.rows.report, info = disb.info.report;
+  if (!rows.length || !info) return;
+  const btn = $('disb-export');
+  btn.disabled = true; setNote('disb-msg-report', 'Menyiapkan Excel dan PDF…');
+  try {
+    await Promise.all([loadXLSX(), loadSuratWO(), nextFrame()]);
+    const st = r => r.status === 'CAIR' ? 'Cair' : 'Gagal', yn = (r, v) => r.status === 'CAIR' ? disbYN(v) : '-';
+    const cair = rows.filter(r => r.status === 'CAIR');
+    const sumTop = cair.reduce((a, r) => a + (r.topUp || 0), 0), sumPin = cair.reduce((a, r) => a + (r.pinjaman || 0), 0);
+    const sub = 'Cabang: ' + info.cabang + ' · Tanggal Pencairan: ' + analisaLabelDate(info.tanggal);
+    const summary = 'Total ' + fmt(rows.length) + ' data · Cair ' + fmt(cair.length) + ' · Gagal ' + fmt(rows.length - cair.length) + ' · Total pencairan (Cair): Rp ' + fmt(sumPin);
+
+    // Excel
+    const xHead = ['No', 'CenterID', 'MemberID', 'MemberName', 'FO', 'ProductName', 'LoanNo', 'JkWaktu', 'TopUp', 'Pinjaman', 'Status', 'Jangka Waktu', 'Digunakan Sendiri', 'Terima Pencairan', 'Keterangan', 'Jumlah Foto', 'Diverifikasi Oleh', 'Waktu Verifikasi'];
+    const xRows = rows.map((r, i) => [i + 1, r.centerId, r.memberId, r.memberName, r.fo, r.productName, r.loanNo, r.jkWaktu, r.topUp || 0, r.pinjaman || 0, st(r),
+      yn(r, r.q1), yn(r, r.q2), yn(r, r.q3), r.ket, (r.fotos || []).length, r.oleh, r.waktu]);
+    xRows.push(['', '', '', '', '', '', '', 'TOTAL (Cair)', sumTop, sumPin, '', '', '', '', '', '', '', '']);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, analisaExportSheet('REPORT VERIFIKASI DISBURSEMENT', sub, xHead, xRows, [6, 12, 14, 28, 14, 22, 18, 10, 15, 15, 9, 12, 16, 16, 30, 11, 22, 19], [8, 9]), 'Report Disbursement');
+    const xlsx = new Uint8Array(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
+
+    // PDF (lanskap)
+    const stamp = new Date(), z = pad;
+    const pdf = await SuratWO.buildTable({
+      title: 'REPORT VERIFIKASI DISBURSEMENT', lines: [sub, summary],
+      head: ['No', 'CenterID', 'MemberID', 'MemberName', 'ProductName', 'LoanNo', 'Jk Waktu', 'TopUp', 'Pinjaman', 'Status', 'Jangka Waktu', 'Digunakan Sendiri', 'Terima Pencairan', 'Foto', 'Keterangan', 'Diverifikasi Oleh'],
+      widths: [20, 42, 48, 88, 74, 54, 32, 46, 54, 34, 38, 48, 46, 28, 64, 58],
+      align: ['c', 'l', 'l', 'l', 'l', 'l', 'c', 'r', 'r', 'c', 'c', 'c', 'c', 'c', 'l', 'l'],
+      rows: rows.map((r, i) => [i + 1, r.centerId, r.memberId, r.memberName, r.productName, r.loanNo, r.jkWaktu, fmt(r.topUp || 0), fmt(r.pinjaman || 0), st(r),
+        yn(r, r.q1), yn(r, r.q2), yn(r, r.q3), (r.fotos || []).length, r.ket, r.oleh]),
+      foot: ['', '', '', 'TOTAL (Cair)', '', '', '', fmt(sumTop), fmt(sumPin), '', '', '', '', '', '', ''],
+      footer: 'Dicetak ' + z(stamp.getDate()) + '-' + z(stamp.getMonth() + 1) + '-' + stamp.getFullYear() + ' ' + z(stamp.getHours()) + ':' + z(stamp.getMinutes())
+        + (state.user && state.user.nama ? ' oleh ' + state.user.nama : '')
+    });
+
+    const base = ('Report Disbursement ' + info.cabang + ' ' + info.tanggal).replace(/[\\/:*?"<>|\u0000-\u001F]+/g, ' ').replace(/\s+/g, ' ').trim();
+    rsbSave(SuratWO.zip([{ name: base + '.xlsx', bytes: xlsx }, { name: base + '.pdf', bytes: pdf.bytes }]), base + '.zip');
+    setNote('disb-msg-report', 'ZIP berisi Excel dan PDF berhasil dibuat.', 'good');
+  } catch (err) { setNote('disb-msg-report', err && err.message ? err.message : 'Gagal membuat file unduhan.', 'bad'); }
+  finally { btn.disabled = !disb.rows.report.length; }
+}
+
+/* ---------------------------------------------------------------------
    Dashboard: Analisa Perbandingan (kode y2y)
    Selisih = nilai tanggal terbaru DIKURANG nilai tanggal terakhir akhir bulan sebelumnya (sheet Analisa).
    Contoh: data 19 Nov 2026 - data 30 Okt 2026. Plus (> 0) hijau, minus (< 0) merah.
@@ -5550,6 +5914,7 @@ function menuApply(redirect) {
   document.querySelectorAll('[data-setpage]').forEach(b => { b.hidden = !menuOn('set.' + b.dataset.setpage); });
   document.querySelectorAll('[data-wopage]').forEach(b => { b.hidden = !menuOn('wo.' + b.dataset.wopage); });
   document.querySelectorAll('[data-kaspage]').forEach(b => { b.hidden = !menuOn('kas.' + b.dataset.kaspage); });
+  document.querySelectorAll('[data-disbpage]').forEach(b => { b.hidden = !menuOn('disb.' + b.dataset.disbpage); });
   menuDropHiddenData();
   const nav = document.querySelector('#app>.tabs');
   if (nav) {
@@ -5565,6 +5930,7 @@ function menuApply(redirect) {
   if (cur === 'set' && !menuOn('set.' + state.settingPage)) setSettingPage(menuFirstSet());
   if (cur === 'wo' && !menuOn('wo.' + state.woPage)) selectWoPage(menuFirstWo());
   if (cur === 'kas' && !menuOn('kas.' + state.kasPage)) selectKasPage(menuFirstKas());
+  if (cur === 'disb' && !menuOn('disb.' + state.disbPage)) selectDisbPage(menuFirstDisb());
 }
 
 // Ambil peta menu akun dari server. ADMINISTRATOR tidak perlu (selalu semua menu). Gagal / server lama: aturan terakhir tetap dipakai.

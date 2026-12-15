@@ -699,6 +699,101 @@
   }
 
   /* ---------------------------------------------------------------------
+     Tabel laporan (A4 lanskap), dipakai Report Disbursement: judul, keterangan, tabel dengan baris judul diulang di tiap halaman,
+     baris total, dan nomor halaman. Tanpa kop gambar; hanya font Liberation Serif dari surat-font.js.
+     T = { title, lines: ['Cabang: ...'], head: [...], widths: [lebar relatif], align: ['l'|'r'|'c', ...], rows: [[...]], foot: [...] | null, size: 8, footer: 'teks kiri bawah' }
+     --------------------------------------------------------------------- */
+  const LAND_W = PAGE_H, LAND_H = PAGE_W;
+  class LPage extends Page {
+    text(s, x, base, face, size) {
+      if (!s) return;
+      this.ops.push(`BT /F${face.id} ${num(size)} Tf 1 0 0 1 ${num(x)} ${num(LAND_H - base)} Tm ${face.hex(s)} Tj ET`);
+    }
+    line(x1, y1, x2, y2, lw) { this.ops.push(`${num(lw)} w ${num(x1)} ${num(LAND_H - y1)} m ${num(x2)} ${num(LAND_H - y2)} l S`); }
+    rect(x, y, w, h, lw) { this.ops.push(`${num(lw)} w ${num(x)} ${num(LAND_H - y - h)} ${num(w)} ${num(h)} re S`); }
+    fill(x, y, w, h, gray) { this.ops.push(`${num(gray)} g ${num(x)} ${num(LAND_H - y - h)} ${num(w)} ${num(h)} re f 0 g`); }
+  }
+
+  function composeTable(T, F) {
+    const M = 36, TWD = LAND_W - 2 * M, TOP0 = 40, BOT = LAND_H - 44;
+    const N = F.normal, B = F.bold, SIZE = T.size || 8, LEAD = SIZE + 3.2, PX = 3, PY = 3;
+    const tot = T.widths.reduce((a, b) => a + b, 0), cw = T.widths.map(w => w * TWD / tot);
+    const xs = []; cw.reduce((acc, w) => { xs.push(acc); return acc + w; }, M);
+    const align = T.align || [];
+    const pages = [];
+    let pg = null, y = 0;
+    const base = (top, lead, size) => top + lead / 2 + size * 0.33;
+    const newPage = () => { pg = new LPage(F); pages.push(pg); y = TOP0; };
+    const cellLines = (cells, face) => cells.map((c, i) => wrap(String(c == null ? '' : c), face, SIZE, cw[i] - 2 * PX));
+    const rowH = lines => Math.max.apply(null, lines.map(l => l.length)) * LEAD + 2 * PY;
+    const drawRow = (lines, h, face, gray) => {
+      if (gray) pg.fill(M, y, TWD, h, gray);
+      lines.forEach((ls, i) => {
+        pg.rect(xs[i], y, cw[i], h, 0.4);
+        ls.forEach((s, k) => {
+          const w = face.width(s, SIZE), a = align[i] || 'l';
+          const x = a === 'r' ? xs[i] + cw[i] - PX - w : a === 'c' ? xs[i] + (cw[i] - w) / 2 : xs[i] + PX;
+          pg.text(s, x, base(y + PY + k * LEAD, LEAD, SIZE), face, SIZE);
+        });
+      });
+      y += h;
+    };
+
+    newPage();
+    pg.text(clean(T.title), M, base(y, 20, 14), B, 14); y += 20;
+    (T.lines || []).forEach(s => { pg.text(clean(s), M, base(y, 13, 9), N, 9); y += 13; });
+    y += 8;
+    const head = cellLines(T.head, B), hh = rowH(head);
+    drawRow(head, hh, B, 0.9);
+    T.rows.forEach(r => {
+      const ls = cellLines(r, N), h = rowH(ls);
+      if (y + h > BOT) { newPage(); drawRow(head, hh, B, 0.9); }
+      drawRow(ls, h, N, 0);
+    });
+    if (T.foot) {
+      const ls = cellLines(T.foot, B), h = rowH(ls);
+      if (y + h > BOT) { newPage(); drawRow(head, hh, B, 0.9); }
+      drawRow(ls, h, B, 0.95);
+    }
+    pages.forEach((p, i) => {
+      const t = 'Halaman ' + (i + 1) + ' dari ' + pages.length;
+      p.text(t, LAND_W - M - N.width(t, 8), LAND_H - 24, N, 8);
+      if (T.footer) p.text(clean(T.footer), M, LAND_H - 24, N, 8);
+    });
+    return pages;
+  }
+
+  // Satu PDF tabel laporan. Mengembalikan { bytes: Uint8Array, pages }.
+  async function buildTable(T, opts) {
+    const fontSrc = (opts && opts.fonts) || root.SURAT_FONTS;
+    if (!fontSrc || !fontSrc.files || !fontSrc.files.normal || !fontSrc.files.bold || !fontSrc.files.italic) throw new Error('Font surat (surat-font.js) belum dimuat.');
+    if (!T || !Array.isArray(T.head) || !T.head.length || !Array.isArray(T.widths) || T.widths.length !== T.head.length || !Array.isArray(T.rows)) throw new Error('Isi tabel laporan tidak lengkap.');
+    const fam = String(fontSrc.family || 'LiberationSerif').replace(/[^A-Za-z0-9]/g, '');
+    const faces = {
+      normal: new Face(fam, b64ToBytes(fontSrc.files.normal), 34, 80),
+      bold: new Face(fam + '-Bold', b64ToBytes(fontSrc.files.bold), 34, 140),
+      italic: new Face(fam + '-Italic', b64ToBytes(fontSrc.files.italic), 98, 80)
+    };
+    ['normal', 'bold', 'italic'].forEach((k, i) => { faces[k].id = i + 1; });
+    const pdf = new Pdf();
+    const catalog = pdf.reserve(), pagesId = pdf.reserve(), info = pdf.reserve();
+    const pages = composeTable(T, faces);
+    const fontRefs = await embedFonts(pdf, faces);
+    const res = `<< /Font << /F1 ${fontRefs.normal} 0 R /F2 ${fontRefs.bold} 0 R /F3 ${fontRefs.italic} 0 R >> >>`;
+    const pageIds = [];
+    for (const pg of pages) {
+      const content = pdf.add(await pdf.stream('', enc.encode(pg.ops.join('\n')), true));
+      pageIds.push(pdf.add([`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(LAND_W)} ${num(LAND_H)}] /Resources ${res} /Contents ${content} 0 R >>`]));
+    }
+    pdf.set(pagesId, [`<< /Type /Pages /Kids [${pageIds.map(i => i + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`]);
+    pdf.set(catalog, [`<< /Type /Catalog /Pages ${pagesId} 0 R >>`]);
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const stamp = `D:${d.getUTCFullYear()}${z(d.getUTCMonth() + 1)}${z(d.getUTCDate())}${z(d.getUTCHours())}${z(d.getUTCMinutes())}${z(d.getUTCSeconds())}Z`;
+    pdf.set(info, [`<< /Title ${utf16hex(clean(T.title))} /Creator ${utf16hex('Dashboard Operasional Satu Pintu')} /CreationDate (${stamp}) >>`]);
+    return { bytes: pdf.bytes(catalog, info), pages: pages.length };
+  }
+
+  /* ---------------------------------------------------------------------
      ZIP sederhana (tanpa kompresi: PDF sudah terkompresi). Nama berkas UTF-8.
      files = [{ name, bytes: Uint8Array }]  ->  Blob application/zip
      --------------------------------------------------------------------- */
@@ -742,5 +837,5 @@
     return new Blob(parts.concat(central, [new Uint8Array(end.buffer)]), { type: 'application/zip' });
   }
 
-  root.SuratWO = { build: build, buildJurnal: buildJurnal, zip: zip, rupiah: rupiah, proper: proper };
+  root.SuratWO = { build: build, buildJurnal: buildJurnal, buildTable: buildTable, zip: zip, rupiah: rupiah, proper: proper };
 })(typeof window !== 'undefined' ? window : globalThis);

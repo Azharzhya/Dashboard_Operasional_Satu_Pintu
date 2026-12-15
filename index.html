@@ -124,6 +124,15 @@
       <button type="button" class="tab-sub-item" data-kaspage="setor" aria-pressed="false">Setor Kas</button>
       <button type="button" class="tab-sub-item" data-kaspage="saldo" aria-pressed="false">Saldo Kas</button>
     </div>
+    <button class="tab" role="tab" id="t-disb" aria-controls="p-disb" aria-selected="false" aria-expanded="false" tabindex="-1" type="button" aria-label="Disburment">
+      <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9.5v.01M17 14.5v.01"/></svg></span>
+      <span class="tab-text">Disburment</span>
+      <span class="tab-caret" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
+    </button>
+    <div class="tab-sub" id="sub-disb" role="group" aria-label="Sub menu Disburment" hidden>
+      <button type="button" class="tab-sub-item" data-disbpage="verif" aria-pressed="true">Verifikasi Disbursement</button>
+      <button type="button" class="tab-sub-item" data-disbpage="report" aria-pressed="false">Report</button>
+    </div>
     <button class="tab" role="tab" id="t-wo" aria-controls="p-wo" aria-selected="false" aria-expanded="false" tabindex="-1" type="button" aria-label="Write-Off">
       <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
       <span class="tab-text">Write-Off</span>
@@ -542,6 +551,11 @@
     <div id="p-kas-keluar" role="tabpanel" aria-labelledby="t-kas" hidden></div>
     <div id="p-kas-setor" role="tabpanel" aria-labelledby="t-kas" hidden></div>
     <div id="p-kas-saldo" role="tabpanel" aria-labelledby="t-kas" hidden></div>
+    <!-- Disburment: isi tiap halaman dibangun oleh dashboard.js (bagian "Disburment"); kedua halaman berada DI DALAM p-disb -->
+    <div id="p-disb" role="tabpanel" aria-labelledby="t-disb" hidden>
+      <div id="p-disb-verif" role="tabpanel" aria-labelledby="t-disb" hidden></div>
+      <div id="p-disb-report" role="tabpanel" aria-labelledby="t-disb" hidden></div>
+    </div>
     <div id="p-wo" role="tabpanel" aria-labelledby="t-wo" hidden>
     <!-- Eksekusi Write-Off: filter -> Proses Data (ID_EWO) -> area kerja -> Eksekusi Data -->
     <div id="p-ewo" role="tabpanel" aria-labelledby="t-wo" hidden>
@@ -864,17 +878,17 @@
           <h1 class="ph">Versi &amp; Changelog</h1>
           <p class="lead">Catatan fitur, penyempurnaan, dan perbaikan Dashboard Operasional Satu Pintu dari fondasi awal hingga rilis saat ini.</p>
         </div>
-        <span class="version-current"><i></i> Versi saat ini <b>v.20.31</b></span>
+        <span class="version-current"><i></i> Versi saat ini <b>v.20.32</b></span>
       </div>
 
       <section class="version-overview" aria-label="Ringkasan versi saat ini">
         <div class="version-overview-main">
           <span class="version-overview-label">RILIS TERBARU</span>
-          <strong>Dashboard Operasional Satu Pintu v.20.31</strong>
-          <p>Buku Kas &gt; Penerimaan Kas: tambahan form Dana Resiko (Debit) yang ikut dihitung pada total penerimaan, Saldo Kas, dan unduhan Excel.</p>
+          <strong>Dashboard Operasional Satu Pintu v.20.32</strong>
+          <p>Menu baru Disburment: Verifikasi Disbursement (konfirmasi Cair / Gagal beserta foto bukti) dan Report (Edit serta unduh ZIP Excel dan PDF).</p>
         </div>
-        <div class="version-overview-stat"><strong>20.31</strong><span>Versi terbaru</span></div>
-        <div class="version-overview-stat"><strong>32 + 2</strong><span>Catatan rilis &amp; fondasi</span></div>
+        <div class="version-overview-stat"><strong>20.32</strong><span>Versi terbaru</span></div>
+        <div class="version-overview-stat"><strong>33 + 2</strong><span>Catatan rilis &amp; fondasi</span></div>
       </section>
 
       <div class="version-toolbar">
@@ -884,7 +898,18 @@
 
       <div id="version-list" class="version-list">
         <details class="version-item" open>
-          <summary><span class="version-marker latest">20.31</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.31</b><small>Buku Kas &gt; Penerimaan Kas: form Dana Resiko (Debit)</small></span><span class="version-tag">BUKU KAS</span></summary>
+          <summary><span class="version-marker latest">20.32</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.32</b><small>Menu Disburment: Verifikasi Disbursement dan Report</small></span><span class="version-tag">DISBURMENT</span></summary>
+          <div class="version-body"><ul>
+            <li>Menu baru “Disburment” dengan dua sub menu. Keduanya hanya menampilkan data cabang akun (ADMINISTRATOR memilih cabang), memakai filter tanggal pencairan (DisburseDate) yang bawaannya hari ini, dan dapat ditampilkan / disembunyikan lewat Setting &gt; Manajemen.</li>
+            <li>Verifikasi Disbursement: data diambil dari sheet “Disbursement”. Tabel berisi CenterID, MemberID, MemberName, ProductName, LoanNo, JkWaktu, TopUp, Pinjaman, dan Aksi (Cair, Gagal). Data yang sudah diverifikasi tidak muncul lagi di sini.</li>
+            <li>Tombol Cair membuka pop-up tiga pertanyaan (jangka waktu, digunakan sendiri, menerima total pencairan) dengan pilihan Yes / No. Setelah ketiganya dijawab, muncul bagian foto bukti (opsional, boleh lebih dari satu) dan tombol Selesai. Tombol Gagal meminta konfirmasi dengan keterangan opsional.</li>
+            <li>Report: daftar yang sudah diverifikasi (Cair dan Gagal) dengan tombol Edit (ubah status, jawaban, keterangan, dan foto) serta tombol unduh satu ZIP berisi file Excel dan PDF.</li>
+            <li>Foto dikecilkan di browser sebelum dikirim dan disimpan pribadi di folder Google Drive “Verifikasi Disbursement”. Hasil verifikasi dicatat di sheet “Verifikasi_Disbursement” (dibuat otomatis).</li>
+            <li>Server: file baru VerifikasiDisbursement.gs, serta Akses.gs dan Manajemen.gs diperbarui. Jalankan vdisbAuthorize() sekali dari editor Apps Script untuk izin Google Drive, lalu redeploy dengan Version “New version”.</li>
+          </ul></div>
+        </details>
+        <details class="version-item">
+          <summary><span class="version-marker">20.31</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.31</b><small>Buku Kas &gt; Penerimaan Kas: form Dana Resiko (Debit)</small></span><span class="version-tag">BUKU KAS</span></summary>
           <div class="version-body"><ul>
             <li>Penerimaan Kas: tambahan form “Dana Resiko (D)” pada tiap baris (setelah Pelunasan D), khusus Debit. Kolom “Dana Resiko (D)” juga tampil pada tabel Data Tersimpan.</li>
             <li>Perhitungan disesuaikan: Total penerimaan per baris = Angsuran + Pelunasan + Dana Resiko + (Debit − Credit simpanan). Dana Resiko masuk ke kolom Debit pada baris “Penerimaan Kas - Nama Fo” di Saldo Kas, sehingga Saldo Akhir ikut berubah.</li>
@@ -1424,6 +1449,11 @@
 </dialog>
 <dialog id="wo-ttd" class="dlg sm-dlg" aria-labelledby="wt-title">
   <form class="dlg-in" id="wt-form" novalidate></form>
+</dialog>
+
+<!-- Disburment: Cair / Gagal / Edit verifikasi (isi dibangun oleh dashboard.js) -->
+<dialog id="disb-dlg" class="dlg disb-dlg" aria-labelledby="disb-title">
+  <form class="dlg-in" id="disb-form" novalidate></form>
 </dialog>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
