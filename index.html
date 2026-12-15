@@ -878,17 +878,17 @@
           <h1 class="ph">Versi &amp; Changelog</h1>
           <p class="lead">Catatan fitur, penyempurnaan, dan perbaikan Dashboard Operasional Satu Pintu dari fondasi awal hingga rilis saat ini.</p>
         </div>
-        <span class="version-current"><i></i> Versi saat ini <b>v.20.33</b></span>
+        <span class="version-current"><i></i> Versi saat ini <b>v.20.34</b></span>
       </div>
 
       <section class="version-overview" aria-label="Ringkasan versi saat ini">
         <div class="version-overview-main">
           <span class="version-overview-label">RILIS TERBARU</span>
-          <strong>Dashboard Operasional Satu Pintu v.20.33</strong>
-          <p>Verifikasi Disbursement: pertanyaan baru tentang angsuran mingguan dan kalimat pertanyaan jangka waktu, penggunaan pinjaman, serta pencairan disesuaikan.</p>
+          <strong>Dashboard Operasional Satu Pintu v.20.34</strong>
+          <p>Perbaikan: halaman Buku Kas (mis. Saldo Awal) tidak lagi ikut tampil saat berpindah ke menu lain.</p>
         </div>
-        <div class="version-overview-stat"><strong>20.33</strong><span>Versi terbaru</span></div>
-        <div class="version-overview-stat"><strong>34 + 2</strong><span>Catatan rilis &amp; fondasi</span></div>
+        <div class="version-overview-stat"><strong>20.34</strong><span>Versi terbaru</span></div>
+        <div class="version-overview-stat"><strong>35 + 2</strong><span>Catatan rilis &amp; fondasi</span></div>
       </section>
 
       <div class="version-toolbar">
@@ -898,7 +898,13 @@
 
       <div id="version-list" class="version-list">
         <details class="version-item" open>
-          <summary><span class="version-marker latest">20.33</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.33</b><small>Verifikasi Disbursement: pertanyaan angsuran mingguan</small></span><span class="version-tag">DISBURMENT</span></summary>
+          <summary><span class="version-marker latest">20.34</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.34</b><small>Perbaikan tampilan saat pindah dari Buku Kas</small></span><span class="version-tag">PERBAIKAN</span></summary>
+          <div class="version-body"><ul>
+            <li>Halaman Buku Kas (Saldo Awal, Penerimaan Kas, Pengeluaran Kas, Setoran, Saldo Kas) tetap tampil di atas halaman menu lain setelah Buku Kas dibuka, misalnya di Disburment &gt; Verifikasi Disbursement atau Write-Off. Kini halaman Buku Kas ditutup otomatis saat berpindah menu.</li>
+          </ul></div>
+        </details>
+        <details class="version-item">
+          <summary><span class="version-marker">20.33</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.33</b><small>Verifikasi Disbursement: pertanyaan angsuran mingguan</small></span><span class="version-tag">DISBURMENT</span></summary>
           <div class="version-body"><ul>
             <li>Pop-up Cair / Edit kini berisi empat pertanyaan Yes / No. Pertanyaan baru (d): apakah ibu sudah diverifikasi dan siap untuk angsuran setiap minggunya sebesar Rp …</li>
             <li>Angsuran mingguan = (((Pinjaman × Rate) ÷ 100) + Pinjaman) ÷ JkWaktu, dibulatkan ke rupiah terdekat. Kolom Rate pada sheet “Disbursement” kini wajib ada.</li>

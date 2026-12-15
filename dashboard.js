@@ -370,6 +370,7 @@ function selectTab(which, focus) {
     $('t-' + k).tabIndex = on ? 0 : -1;
     $('p-' + k).hidden = !on;
   });
+  if (which !== 'kas') KAS_PAGES.forEach(k => { const e = $('p-kas-' + k); if (e) e.hidden = true; });   // halaman Buku Kas berdiri sendiri di luar #p-kas: tutup saat pindah menu
   if (which === 'dashboard') selectDashboardPage(state.dashboardPage || 'move');
   if (which === 'set') { loadPola(); setSettingPage(state.settingPage || 'global'); }
   if (which === 'wo') selectWoPage(state.woPage || 'ewo');
