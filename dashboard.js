@@ -8281,7 +8281,7 @@ function lhEntry(d, tahap) {
   else if (real && !approved) out.push(h('p', { class: 'note', text: 'Form Realisasi muncul setelah Rencana hari ini di-Approve.' }));
   else {
     out.push(h('p', { class: 'lead', text: d.cabang + ', ' + d.today + (approved ? ', Rencana Approved' : ', Draft') }));
-    LH_BLOK.forEach(([b, label]) => out.push(lhForm(rec, tahap, b, label, approved)));
+    out.push(h('div', { class: 'lh-forms' }, LH_BLOK.map(([b, label]) => lhForm(rec, tahap, b, label, approved))));
     if (!real && !approved) out.push(h('button', { type: 'button', class: 'btn fit', text: 'Approve Rencana', onclick: async () => {
       if (Object.keys(lh.draft).some(x => x.startsWith('rencana.'))) return toast('Masih ada isian yang belum di-Save.', true);
       if (await askConfirm('Approve Rencana?', 'Rencana hari ini akan dikunci dan form Realisasi dibuka.', 'Approve')) lhSend('webLhApprove', {}, 'Rencana Approved.');
@@ -8317,10 +8317,10 @@ function lhForm(rec, tahap, b, label, approved) {
   const ro = (text, v) => h('div', { class: 'lh-ro' }, h('span', { text: text }), h('b', { text: v }));
   const kids = [];
   if (!lhBal(b)) {
-    if (real) kids.push(ro('Rencana' + unit, lhN(plan.jumlah)), field('jumlah', 'Realisasi' + unit, true), ro('Rincian rencana', plan.rincian || '-'), field('rincian', 'Rincian realisasi'));
-    else kids.push(field('jumlah', 'Rencana' + unit, true), field('rincian', 'Rincian rencana'));
-  } else if (real) kids.push(ro(label + ' kemarin', lhN(plan.kemarin)), field('besok', 'Realisasi besok (aktual)', true), ro('Rencana besok', lhN(plan.besok)));
-  else kids.push(field('kemarin', label + ' kemarin (Rp)', true), field('besok', 'Rencana ' + label + ' besok (Rp)', true));
+    if (real) kids.push(ro('Rencana' + unit, lhN(plan.jumlah)), field('jumlah', 'Realisasi' + unit, true), field('rincian', 'Rincian realisasi'));
+    else kids.push(field('jumlah', 'Rencana' + unit, true));
+  } else if (real) kids.push(ro(label + ' kemarin', lhN(plan.kemarin)), field('besok', 'Realisasi besok (aktual)', true));
+  else kids.push(field('kemarin', label + ' kemarin (Rp)', true));
   if (real) kids.push(field('ket', 'Keterangan'));
   return h('section', { class: 'wo-panel' }, h('h2', { class: 'lh-h2', text: label + (saved ? ' (tersimpan)' : '') }),
     h('div', { class: 'kas-grid kas-grid-2' }, kids),
@@ -8340,15 +8340,16 @@ function lhLines(rows, real) {
   const out = [];
   rows.forEach(r => LH_BLOK.forEach(([b, label]) => {
     const p = r.rencana[b] || {}, a = r.realisasi[b] || {};
-    const x = lhBal(b) ? p.kemarin : p.jumlah, y = lhBal(b) ? (real ? a.besok : p.besok) : (real ? a.jumlah : undefined);
+    const x = lhBal(b) ? p.kemarin : p.jumlah, y = real ? (lhBal(b) ? a.besok : a.jumlah) : undefined;
     out.push([r.tanggal, r.cabang, label, x == null ? '' : x, y == null ? '' : y, x == null || y == null ? '' : y - x,
-      x == null || y == null ? '-' : lhPct(y, x), p.rincian || '', a.rincian || '', a.ket || '']);
+      x == null || y == null ? '-' : lhPct(y, x), a.rincian || '', a.ket || '']);
   }));
   return out;
 }
-const LH_COLS = ['Tanggal', 'Cabang', 'Indikator', 'Rencana / Kemarin', 'Realisasi / Besok', 'Selisih', '% Capaian', 'Rincian Rencana', 'Rincian Realisasi', 'Keterangan'];
+const LH_COLS = ['Tanggal', 'Cabang', 'Indikator', 'Rencana / Kemarin', 'Realisasi / Besok', 'Selisih', '% Capaian', 'Rincian Realisasi', 'Keterangan'];
 function lhDetail(rows, real) {
-  return lhTable(LH_COLS.slice(2), lhLines(rows, real).map(l => l.slice(2).map((v, i) => i > 0 && i < 4 ? lhN(v) : v || '-')));
+  const end = real ? LH_COLS.length : 4;
+  return lhTable(LH_COLS.slice(2, end), lhLines(rows, real).map(l => l.slice(2, end).map((v, i) => i > 0 && i < 4 ? lhN(v) : v || '-')));
 }
 // Arus (masuk, keluar, disburse) dijumlah; saldo (Outstanding, PAR) = kemarin paling awal vs besok paling akhir tiap cabang.
 function lhSum(rows) {

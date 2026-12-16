@@ -1610,3 +1610,11 @@ th.num .th{flex-direction:row-reverse}
 /* Tombol Save dan Delete seukuran */
 #p-lh .lh-act{align-items:center}
 #p-lh .lh-act .btn{box-sizing:border-box;width:112px;height:42px;padding:0;border-radius:10px}
+/* Susunan form: baris 1 Anggota Masuk, Keluar, Disburse; baris 2 Outstanding, PAR */
+.lh-forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.lh-forms .wo-panel{display:flex;flex-direction:column;margin:0}
+.lh-forms .lh-h2{margin-top:0}
+#p-lh .lh-forms .kas-grid{grid-template-columns:1fr;align-items:start}
+.lh-forms .lh-act{margin-top:auto}
+@media (max-width:1100px){.lh-forms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.lh-forms{grid-template-columns:1fr}}
