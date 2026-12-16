@@ -1607,3 +1607,6 @@ th.num .th{flex-direction:row-reverse}
 .lh-good{color:var(--em-d)}
 .lh-bad{color:var(--err)}
 @media (max-width:760px){#p-lh .kas-grid{grid-template-columns:1fr}}
+/* Tombol Save dan Delete seukuran */
+#p-lh .lh-act{align-items:center}
+#p-lh .lh-act .btn{box-sizing:border-box;width:112px;height:42px;padding:0;border-radius:10px}
