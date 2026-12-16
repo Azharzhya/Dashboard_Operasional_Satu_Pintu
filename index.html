@@ -878,17 +878,17 @@
           <h1 class="ph">Versi &amp; Changelog</h1>
           <p class="lead">Catatan fitur, penyempurnaan, dan perbaikan Dashboard Operasional Satu Pintu dari fondasi awal hingga rilis saat ini.</p>
         </div>
-        <span class="version-current"><i></i> Versi saat ini <b>v.20.34</b></span>
+        <span class="version-current"><i></i> Versi saat ini <b>v.20.35</b></span>
       </div>
 
       <section class="version-overview" aria-label="Ringkasan versi saat ini">
         <div class="version-overview-main">
           <span class="version-overview-label">RILIS TERBARU</span>
-          <strong>Dashboard Operasional Satu Pintu v.20.34</strong>
-          <p>Perbaikan: halaman Buku Kas (mis. Saldo Awal) tidak lagi ikut tampil saat berpindah ke menu lain.</p>
+          <strong>Dashboard Operasional Satu Pintu v.20.35</strong>
+          <p>Percepatan: Verifikasi Disbursement dan Report Disburment memuat data lebih cepat, dan daftar tidak dimuat ulang dari server setiap selesai Cair atau Gagal.</p>
         </div>
-        <div class="version-overview-stat"><strong>20.34</strong><span>Versi terbaru</span></div>
-        <div class="version-overview-stat"><strong>35 + 2</strong><span>Catatan rilis &amp; fondasi</span></div>
+        <div class="version-overview-stat"><strong>20.35</strong><span>Versi terbaru</span></div>
+        <div class="version-overview-stat"><strong>36 + 2</strong><span>Catatan rilis &amp; fondasi</span></div>
       </section>
 
       <div class="version-toolbar">
@@ -898,7 +898,16 @@
 
       <div id="version-list" class="version-list">
         <details class="version-item" open>
-          <summary><span class="version-marker latest">20.34</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.34</b><small>Perbaikan tampilan saat pindah dari Buku Kas</small></span><span class="version-tag">PERBAIKAN</span></summary>
+          <summary><span class="version-marker latest">20.35</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.35</b><small>Disburment: pemuatan data lebih cepat</small></span><span class="version-tag">PERCEPATAN</span></summary>
+          <div class="version-body"><ul>
+            <li>Verifikasi Disbursement dan Report tidak lagi memeriksa tanggal pada setiap baris sheet “Disbursement” satu per satu lewat layanan Google (sebelumnya puluhan ribu panggilan pada sheet besar). Tanggal kini dicocokkan langsung dari data yang sudah dibaca.</li>
+            <li>Sheet “Verifikasi_Disbursement” yang terus bertambah tidak lagi dibaca seluruhnya setiap kali menu dibuka: hanya kolom tanggal dan kunci yang dibaca, lalu baris pada tanggal dan cabang yang dipilih saja. Hal yang sama berlaku saat menyimpan, mengedit, dan memproses foto.</li>
+            <li>Setelah Cair atau Gagal, baris langsung hilang dari daftar tanpa memuat ulang dari server, sehingga satu kali simpan hanya satu permintaan.</li>
+            <li>Server: VerifikasiDisbursement.gs diperbarui; deploy ulang Apps Script sebagai versi baru. Hasil dan perilaku data tidak berubah.</li>
+          </ul></div>
+        </details>
+        <details class="version-item">
+          <summary><span class="version-marker">20.34</span><span class="version-summary"><b>Dashboard Operasional Satu Pintu v.20.34</b><small>Perbaikan tampilan saat pindah dari Buku Kas</small></span><span class="version-tag">PERBAIKAN</span></summary>
           <div class="version-body"><ul>
             <li>Halaman Buku Kas (Saldo Awal, Penerimaan Kas, Pengeluaran Kas, Setoran, Saldo Kas) tetap tampil di atas halaman menu lain setelah Buku Kas dibuka, misalnya di Disburment &gt; Verifikasi Disbursement atau Write-Off. Kini halaman Buku Kas ditutup otomatis saat berpindah menu.</li>
           </ul></div>

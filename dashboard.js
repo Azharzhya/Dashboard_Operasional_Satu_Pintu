@@ -5430,7 +5430,11 @@ async function disbSubmit(ev) {
   if (expired) return logout(expired);
   toast(failed ? 'Verifikasi tersimpan, tetapi ' + failed + ' foto gagal diproses. Buka Edit di Report untuk mencoba lagi.'
     : d.mode === 'edit' ? 'Perubahan tersimpan.' : cair ? 'Verifikasi pencairan selesai.' : 'Pencairan ditandai gagal.');
-  disbLoad(d.which);
+  if (d.mode !== 'edit' && d.which === 'verif' && disb.info.verif) {            // baris sudah pindah ke Report: cukup dicoret dari daftar, tanpa memuat ulang dari server
+    disb.rows.verif = disb.rows.verif.filter(x => x.key !== key);
+    disb.info.verif.verified = (disb.info.verif.verified || 0) + 1;
+    disbRenderVerif();
+  } else disbLoad(d.which);
 }
 
 /* ----- Unduh Report: satu ZIP berisi Excel dan PDF ----- */
