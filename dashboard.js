@@ -306,7 +306,7 @@ function showView(name, msg) {
 function showErr(msg) { $('err').hidden = !msg; $('err').textContent = msg || ''; }
 
 const canSetting = u => !!u && (u.tingkat === 'ADMINISTRATOR' || u.tingkat === 'USER 0');   // menu Setting
-const TABS = ['dashboard', 'kas', 'disb', 'wo', 'set', 'up', 'versions'];      // 'wo' = Write-Off (dropdown: Eksekusi, Approve, Report); 'disb' = Disburment (Verifikasi, Report); Manajemen kini sub menu Setting
+const TABS = ['dashboard', 'kas', 'lh', 'disb', 'wo', 'set', 'up', 'versions'];      // 'wo' = Write-Off (dropdown: Eksekusi, Approve, Report); 'disb' = Disburment (Verifikasi, Report); Manajemen kini sub menu Setting
 const WO_PAGES = ['ewo', 'awo', 'rwo'];                        // urutan sub menu Write-Off
 // Versi data bersama: setiap balasan halaman Dashboard membawa dataVersion yang sama untuk semua halaman.
 // Bila berubah (unggahan baru, Segarkan data, dsb.), data halaman lain di memori dianggap usang bersamaan
@@ -375,6 +375,7 @@ function selectTab(which, focus) {
   if (which === 'set') { loadPola(); setSettingPage(state.settingPage || 'global'); }
   if (which === 'wo') selectWoPage(state.woPage || 'ewo');
   if (which === 'kas') selectKasPage(state.kasPage || 'awal');
+  if (which === 'lh') selectLhPage(state.lhPage || 'rencana');
   if (which === 'disb') selectDisbPage(state.disbPage || 'verif');
   state.navOpen = !navMobile() && NAV_GROUPS.indexOf(which) > -1 ? which : '';   // desktop: sub menu halaman aktif terbuka; HP: kotak ditutup
   navPaint();
@@ -384,7 +385,7 @@ function selectTab(which, focus) {
 /* ---------- Sub menu di sidebar (accordion): Dashboard, Write-Off, Setting ----------
    Desktop: sub menu terbuka ke bawah tepat di bawah menu induknya (satu grup terbuka, yaitu grup halaman yang sedang dipakai).
    HP: sub menu muncul sebagai kotak di atas bilah navigasi bawah (dipindah keluar dari <nav> supaya tidak terpotong). */
-const NAV_GROUPS = ['dashboard', 'kas', 'disb', 'wo', 'set'];
+const NAV_GROUPS = ['dashboard', 'kas', 'lh', 'disb', 'wo', 'set'];
 const navMobile = () => window.matchMedia('(max-width:760px)').matches;
 const navSubItems = k => [...document.querySelectorAll('#sub-' + k + ' .tab-sub-item')].filter(b => !b.hidden);
 function menuFirstWo() { return WO_PAGES.find(k => menuOn('wo.' + k)) || 'ewo'; }
@@ -443,6 +444,7 @@ function bindNavGroups() {
       if (b.dataset.dashpage) openDashPage(b.dataset.dashpage);
       else if (b.dataset.wopage) openWoPage(b.dataset.wopage);
       else if (b.dataset.kaspage) openKasPage(b.dataset.kaspage);
+      else if (b.dataset.lhpage) openLhPage(b.dataset.lhpage);
       else if (b.dataset.disbpage) openDisbPage(b.dataset.disbpage);
       else if (b.dataset.setpage) openSetPage(b.dataset.setpage);
     });
@@ -589,7 +591,7 @@ function logout(msg, forceRefresh) {
   stopAutoSync();
   initialPasswordChangeTicket = '';
   state.loadSeq++; state.loading = false; state.user = null; state.dataVersion = ''; state.sessionToken = ''; state.data = null; state.byCat = {}; state.groups = {}; state.clientIdCounts = new Map(); state.wjDirty = false; state.pola = ''; state.polaDirty = false;
-  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset(); state.disbPage = 'verif'; disbReset();
+  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset(); state.lhPage = 'rencana'; lhReset(); state.disbPage = 'verif'; disbReset();
   session.clear();
   const cacheClear = cache.clear();
   state.wilayah = null; state.wilayahDraft = []; state.wilayahDrafts = Object.create(null); state.wilayahSelected = ''; setNote('wjmsg', '');
@@ -700,7 +702,7 @@ function enterApp(user) {
   state.menuAccess = menuCached(user.nik); state.menuAt = 0; state.menuLoading = false;   // sidebar langsung benar; disegarkan dari server di bawah
   state.dataVersion = '';
   state.sessionToken = (session.get() || {}).token || '';
-  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset(); state.disbPage = 'verif'; disbReset();
+  state.imageDownloadLevels = []; state.imageDownloadConfigLoaded = false; state.imageDownloadDirty = false; state.settingPage = 'global'; state.woPage = 'ewo'; state.kasPage = 'awal'; kasReset(); state.lhPage = 'rencana'; lhReset(); state.disbPage = 'verif'; disbReset();
   paintUser(user);
   state.cat = 'a'; state.q = ''; state.branch = ''; state.staf = ''; state.page = 0; state.sort = { label: '', dir: 1 };
   resetUpload(); setNote('setmsg', ''); setNote('wjmsg', ''); setNote('rb-setting-msg', ''); setNote('pola-msg', ''); state.wjDirty = false; state.pola = ''; state.polaDirty = false;
@@ -5923,6 +5925,7 @@ function menuApply(redirect) {
   document.querySelectorAll('[data-wopage]').forEach(b => { b.hidden = !menuOn('wo.' + b.dataset.wopage); });
   document.querySelectorAll('[data-kaspage]').forEach(b => { b.hidden = !menuOn('kas.' + b.dataset.kaspage); });
   document.querySelectorAll('[data-disbpage]').forEach(b => { b.hidden = !menuOn('disb.' + b.dataset.disbpage); });
+  document.querySelectorAll('[data-lhpage]').forEach(b => { b.hidden = !menuOn('lh.' + b.dataset.lhpage); });
   menuDropHiddenData();
   const nav = document.querySelector('#app>.tabs');
   if (nav) {
@@ -5938,6 +5941,7 @@ function menuApply(redirect) {
   if (cur === 'set' && !menuOn('set.' + state.settingPage)) setSettingPage(menuFirstSet());
   if (cur === 'wo' && !menuOn('wo.' + state.woPage)) selectWoPage(menuFirstWo());
   if (cur === 'kas' && !menuOn('kas.' + state.kasPage)) selectKasPage(menuFirstKas());
+  if (cur === 'lh' && !menuOn('lh.' + state.lhPage)) selectLhPage(state.lhPage);
   if (cur === 'disb' && !menuOn('disb.' + state.disbPage)) selectDisbPage(menuFirstDisb());
 }
 

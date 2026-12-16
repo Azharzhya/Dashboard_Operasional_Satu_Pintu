@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mobile.css">
 <script src="dashboard.js" defer></script>
+<script src="laporan-harian.js" defer></script>
 <script src="mobile.js" defer></script>
 </head>
 <body>
@@ -123,6 +124,16 @@
       <button type="button" class="tab-sub-item" data-kaspage="keluar" aria-pressed="false">Pengeluaran Kas</button>
       <button type="button" class="tab-sub-item" data-kaspage="setor" aria-pressed="false">Setor Kas</button>
       <button type="button" class="tab-sub-item" data-kaspage="saldo" aria-pressed="false">Saldo Kas</button>
+    </div>
+    <button class="tab" role="tab" id="t-lh" aria-controls="p-lh" aria-selected="false" aria-expanded="false" tabindex="-1" type="button" aria-label="Laporan Harian">
+      <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg></span>
+      <span class="tab-text">Laporan Harian</span>
+      <span class="tab-caret" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span>
+    </button>
+    <div class="tab-sub" id="sub-lh" role="group" aria-label="Sub menu Laporan Harian" hidden>
+      <button type="button" class="tab-sub-item" data-lhpage="rencana" aria-pressed="false">Rencana</button>
+      <button type="button" class="tab-sub-item" data-lhpage="realisasi" aria-pressed="false">Realisasi</button>
+      <button type="button" class="tab-sub-item" data-lhpage="report" aria-pressed="false">Report</button>
     </div>
     <button class="tab" role="tab" id="t-disb" aria-controls="p-disb" aria-selected="false" aria-expanded="false" tabindex="-1" type="button" aria-label="Disburment">
       <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9.5v.01M17 14.5v.01"/></svg></span>
@@ -552,6 +563,7 @@
     <div id="p-kas-setor" role="tabpanel" aria-labelledby="t-kas" hidden></div>
     <div id="p-kas-saldo" role="tabpanel" aria-labelledby="t-kas" hidden></div>
     <!-- Disburment: isi tiap halaman dibangun oleh dashboard.js (bagian "Disburment"); kedua halaman berada DI DALAM p-disb -->
+    <div id="p-lh" role="tabpanel" aria-labelledby="t-lh" hidden></div>
     <div id="p-disb" role="tabpanel" aria-labelledby="t-disb" hidden>
       <div id="p-disb-verif" role="tabpanel" aria-labelledby="t-disb" hidden></div>
       <div id="p-disb-report" role="tabpanel" aria-labelledby="t-disb" hidden></div>

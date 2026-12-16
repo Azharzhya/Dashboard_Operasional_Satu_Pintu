@@ -1591,3 +1591,19 @@ th.num .th{flex-direction:row-reverse}
   .disb-table tbody tr:nth-child(even) td.kas-act{background:#f7fbf8}
 }
 @media(max-width:520px){.disb-dlg .dlg-in{padding:18px 16px 16px}.disb-opt{flex-basis:100%}.disb-status .disb-opt{flex-basis:calc(50% - 4px)}}
+
+/* ---------- Laporan Harian ---------- */
+#p-lh .kas-grid{margin-bottom:12px;align-items:end}
+#p-lh textarea.kas-in{height:auto;resize:vertical}
+.lh-h2{font:800 16px/1.35 var(--font-body);color:var(--em-dd);margin:14px 0 10px}
+.lh-act{display:flex;gap:8px}
+.lh-ro span,.lh-card span{display:block;font-size:12px;color:var(--mute)}
+.lh-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 16px}
+.lh-card{padding:14px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.lh-card b{font-size:24px;color:var(--em-dd)}
+.lh-scroll{overflow-x:auto}
+.lh-tbl{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+.lh-tbl th,.lh-tbl td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.lh-good{color:var(--em-d)}
+.lh-bad{color:var(--err)}
+@media (max-width:760px){#p-lh .kas-grid{grid-template-columns:1fr}}
