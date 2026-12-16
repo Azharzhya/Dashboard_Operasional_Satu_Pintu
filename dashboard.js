@@ -8287,14 +8287,6 @@ function lhEntry(d, tahap) {
       if (await askConfirm('Approve Rencana?', 'Rencana hari ini akan dikunci dan form Realisasi dibuka.', 'Approve')) lhSend('webLhApprove', {}, 'Rencana Approved.');
     } }));
   }
-  const old = d.rows.filter(r => r.tanggal < d.today && (!real || Object.keys(r.realisasi).length)).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-  const detail = h('div');
-  out.push(h('h2', { class: 'lh-h2', text: 'Riwayat ' + (real ? 'Realisasi' : 'Rencana') }),
-    lhTable(['Tanggal', 'Cabang', real ? 'Status Report' : 'Status', 'Aksi'], old.map(r => {
-      const n = Object.keys(r.realisasi).length;
-      return [r.tanggal, r.cabang, real ? (n === 5 ? 'Lengkap di Report' : n + '/5 di Report') : r.status,
-        h('button', { type: 'button', class: 'btn ghost sm', text: 'Lihat', onclick: () => { put(detail, h('h2', { class: 'lh-h2', text: r.cabang + ', ' + r.tanggal }), lhDetail([r], real)); detail.scrollIntoView({ block: 'nearest' }); } })];
-    })), detail);
   return out;
 }
 
@@ -8319,7 +8311,7 @@ function lhForm(rec, tahap, b, label, approved) {
   if (!lhBal(b)) {
     if (real) kids.push(ro('Rencana' + unit, lhN(plan.jumlah)), field('jumlah', 'Realisasi' + unit, true), field('rincian', 'Rincian realisasi'));
     else kids.push(field('jumlah', 'Rencana' + unit, true));
-  } else if (real) kids.push(ro(label + ' kemarin', lhN(plan.kemarin)), field('besok', 'Realisasi besok (aktual)', true));
+  } else if (real) kids.push(ro(label + ' kemarin', lhN(plan.kemarin)), field('besok', 'Realisasi ' + label + ' (Rp)', true));
   else kids.push(field('kemarin', label + ' kemarin (Rp)', true));
   if (real) kids.push(field('ket', 'Keterangan'));
   return h('section', { class: 'wo-panel' }, h('h2', { class: 'lh-h2', text: label + (saved ? ' (tersimpan)' : '') }),
@@ -8347,10 +8339,6 @@ function lhLines(rows, real) {
   return out;
 }
 const LH_COLS = ['Tanggal', 'Cabang', 'Indikator', 'Rencana / Kemarin', 'Realisasi / Besok', 'Selisih', '% Capaian', 'Rincian Realisasi', 'Keterangan'];
-function lhDetail(rows, real) {
-  const end = real ? LH_COLS.length : 4;
-  return lhTable(LH_COLS.slice(2, end), lhLines(rows, real).map(l => l.slice(2, end).map((v, i) => i > 0 && i < 4 ? lhN(v) : v || '-')));
-}
 // Arus (masuk, keluar, disburse) dijumlah; saldo (Outstanding, PAR) = kemarin paling awal vs besok paling akhir tiap cabang.
 function lhSum(rows) {
   const asc = rows.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal));
